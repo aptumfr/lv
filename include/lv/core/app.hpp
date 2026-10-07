@@ -47,9 +47,11 @@ inline void sleep_ms(uint32_t ms) noexcept {
 #elif defined(_WIN32)
     Sleep(ms);
 #else
-    // Fallback: busy wait (not recommended)
+    // Fallback: busy wait (not recommended). Read-modify-write on a volatile
+    // is deprecated in C++20, so keep the load and store as separate
+    // volatile accesses.
     volatile uint32_t count = ms * 1000;
-    while (count--) {}
+    while (count != 0) { count = count - 1; }
 #endif
 }
 

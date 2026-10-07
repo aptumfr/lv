@@ -205,7 +205,7 @@
 #define LV_USE_OBJ_PROPERTY 0
 #define LV_USE_OBJ_PROPERTY_NAME 0
 
-#define LV_USE_SNAPSHOT 0
+#define LV_USE_SNAPSHOT 1
 #define LV_USE_SYSMON 0
 #define LV_USE_PROFILER 0
 #define LV_USE_PERF_MONITOR 0
@@ -249,6 +249,11 @@
 
 /* SVG support */
 #define LV_USE_SVG 1
+
+/* Filesystem image decoding for KDL image src paths */
+#define LV_USE_LODEPNG 1
+#define LV_USE_TJPGD 1
+#define LV_USE_BMP 1
 
 #define LV_USE_RLOTTIE 0
 #define LV_USE_FFMPEG 0

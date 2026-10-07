@@ -1,0 +1,1 @@
+lv_obj_check_type() doesn't have lv wrapper
