@@ -12,6 +12,7 @@
 #include <type_traits>
 #include <cstdint>
 #include <cstring>
+#include <concepts>
 
 // Only available if LVGL observer is enabled
 #if LV_USE_OBSERVER

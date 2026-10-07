@@ -413,13 +413,16 @@ def classify_method(func: CFunction, prefix: str, class_name: str,
         or name.startswith("is_")
         or name.startswith("has_")
     )
+    # Const methods make embedded C structs const, unlike pointer-backed handles.
+    # A getter name alone does not permit passing such storage to a mutable C API.
+    owns_self = SELF_EXPR.get(class_name, "").startswith("&")
     return GeneratedMethod(
         cpp_name=name,
         c_func=func.name,
         return_type=func.return_type,
         params=func.extra_params,
         is_getter=is_getter,
-        is_const=func.is_const or is_getter,
+        is_const=func.is_const or (is_getter and not owns_self),
         class_name=class_name,
         is_mixin=is_mixin,
     )
@@ -643,8 +646,9 @@ def _resolve_mixin_conflicts(modules: dict[str, ModuleInfo],
 # Main pipeline
 # ---------------------------------------------------------------------------
 def run(args: argparse.Namespace) -> int:
-    if not LVGL_SRC.is_dir():
-        print(f"error: LVGL source not found at {LVGL_SRC}", file=sys.stderr)
+    lvgl_src = args.lvgl_src
+    if not lvgl_src.is_dir():
+        print(f"error: LVGL source not found at {lvgl_src}", file=sys.stderr)
         return 2
     if not LV_WRAPPER.is_dir():
         print(f"error: lv wrapper not found at {LV_WRAPPER}", file=sys.stderr)
@@ -653,7 +657,7 @@ def run(args: argparse.Namespace) -> int:
     skip_set, rename_map = load_overrides()
 
     # Parse all LVGL C headers
-    all_funcs = parse_headers(LVGL_SRC)
+    all_funcs = parse_headers(lvgl_src)
     print(f"Parsed {len(all_funcs)} function declarations from LVGL headers")
 
     # Scan existing wrappers
@@ -776,6 +780,8 @@ def run(args: argparse.Namespace) -> int:
 def main():
     parser = argparse.ArgumentParser(
         description="Generate C++ wrapper methods for LVGL C functions")
+    parser.add_argument("--lvgl-src", type=Path, default=LVGL_SRC,
+                        help="Path to LVGL's src directory (default: sibling lvgl/src)")
     parser.add_argument("--dry-run", action="store_true",
                         help="Show what would be generated without writing files")
     parser.add_argument("--report", action="store_true",

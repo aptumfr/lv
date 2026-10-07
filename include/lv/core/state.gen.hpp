@@ -10,35 +10,35 @@ State& copy_string(const char * buf) noexcept {
     return *this;
 }
 
-[[nodiscard]] float get_float() const noexcept {
+[[nodiscard]] float get_float() noexcept {
     return lv_subject_get_float(&m_subject);
 }
 
-[[nodiscard]] lv_subject_t* get_group_element(int32_t index) const noexcept {
+[[nodiscard]] lv_subject_t* get_group_element(int32_t index) noexcept {
     return lv_subject_get_group_element(&m_subject, index);
 }
 
-[[nodiscard]] lv_color_t get_previous_color() const noexcept {
+[[nodiscard]] lv_color_t get_previous_color() noexcept {
     return lv_subject_get_previous_color(&m_subject);
 }
 
-[[nodiscard]] float get_previous_float() const noexcept {
+[[nodiscard]] float get_previous_float() noexcept {
     return lv_subject_get_previous_float(&m_subject);
 }
 
-[[nodiscard]] int32_t get_previous_int() const noexcept {
+[[nodiscard]] int32_t get_previous_int() noexcept {
     return lv_subject_get_previous_int(&m_subject);
 }
 
-[[nodiscard]] const void* get_previous_pointer() const noexcept {
+[[nodiscard]] const void* get_previous_pointer() noexcept {
     return lv_subject_get_previous_pointer(&m_subject);
 }
 
-[[nodiscard]] const char* get_previous_string() const noexcept {
+[[nodiscard]] const char* get_previous_string() noexcept {
     return lv_subject_get_previous_string(&m_subject);
 }
 
-[[nodiscard]] const char* get_string() const noexcept {
+[[nodiscard]] const char* get_string() noexcept {
     return lv_subject_get_string(&m_subject);
 }
 
