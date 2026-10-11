@@ -189,6 +189,10 @@
 #define LV_USE_ASSERT_STYLE         0
 #define LV_USE_ASSERT_MEM_INTEGRITY 0
 #define LV_USE_ASSERT_OBJ           0
+/* A failed assertion, including a failed allocation, ends the program after
+ * LVGL logs it, instead of LVGL's default while(1). */
+#define LV_ASSERT_HANDLER_INCLUDE   <stdlib.h>
+#define LV_ASSERT_HANDLER           abort();
 
 /*==================
  * DEBUG
