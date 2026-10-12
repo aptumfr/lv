@@ -366,4 +366,10 @@ inline void tick_inc(uint32_t ms) noexcept {
     lv_tick_inc(ms);
 }
 
+/// Take LVGL's milliseconds from `source` instead of tick_inc(), as a clock
+/// does (nullptr returns to tick_inc()).
+inline void tick_set_source(lv_tick_get_cb_t source) noexcept {
+    lv_tick_set_cb(source);
+}
+
 } // namespace lv
