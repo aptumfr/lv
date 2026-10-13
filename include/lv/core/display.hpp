@@ -144,6 +144,14 @@ public:
         }
     }
 
+    // ==================== Events ====================
+
+    /// Call `event_cb` with `user_data` on the display's `filter` events
+    /// (kEvent::refr_ready...); remove it with remove_event_cb_with_user_data()
+    void add_event_cb(lv_event_cb_t event_cb, lv_event_code_t filter, void* user_data) noexcept {
+        lv_display_add_event_cb(m_display, event_cb, filter, user_data);
+    }
+
     // ==================== Static ====================
 
     /// Get default display
