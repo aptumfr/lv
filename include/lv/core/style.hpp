@@ -1160,6 +1160,10 @@ public:
         return lv_obj_get_style_text_color(obj(), part);
     }
 
+    [[nodiscard]] lv_opa_t get_text_opa(lv_part_t part = LV_PART_MAIN) const noexcept {
+        return lv_obj_get_style_text_opa(obj(), part);
+    }
+
     [[nodiscard]] const lv_font_t* get_text_font(lv_part_t part = LV_PART_MAIN) const noexcept {
         return lv_obj_get_style_text_font(obj(), part);
     }
