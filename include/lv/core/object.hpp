@@ -874,6 +874,32 @@ public:
         return lv_obj_get_local_style_prop(obj(), prop, &value, selector) == LV_STYLE_RES_FOUND;
     }
 
+    /// Set a number in the object's own (local) style, unless it already holds
+    /// that number for `selector`: LVGL refreshes the object's style, and
+    /// redraws or lays it out again, at every set, changed or not.
+    Derived& local_style_num(lv_style_prop_t prop, int32_t value, lv_style_selector_t selector = 0) noexcept {
+        lv_style_value_t current;
+        if (lv_obj_get_local_style_prop(obj(), prop, &current, selector) != LV_STYLE_RES_FOUND || current.num != value) {
+            lv_style_value_t next{};
+            next.num = value;
+            lv_obj_set_local_style_prop(obj(), prop, next, selector);
+        }
+        return *static_cast<Derived*>(this);
+    }
+
+    /// Set a color in the object's own (local) style, unless it already holds
+    /// that color for `selector` (see local_style_num()).
+    Derived& local_style_color(lv_style_prop_t prop, lv_color_t value, lv_style_selector_t selector = 0) noexcept {
+        lv_style_value_t current;
+        if (lv_obj_get_local_style_prop(obj(), prop, &current, selector) != LV_STYLE_RES_FOUND
+            || !lv_color_eq(current.color, value)) {
+            lv_style_value_t next{};
+            next.color = value;
+            lv_obj_set_local_style_prop(obj(), prop, next, selector);
+        }
+        return *static_cast<Derived*>(this);
+    }
+
     /// Remove all styles
     Derived& remove_all_styles() noexcept {
         lv_obj_remove_style_all(obj());
