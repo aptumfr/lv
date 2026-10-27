@@ -868,6 +868,12 @@ public:
     /// Prevent removing temporary Style objects (nonsensical / likely bug)
     Derived& remove_style(Style&&, lv_style_selector_t = 0) noexcept = delete;
 
+    /// Whether the object's own (local) style sets `prop` for `selector`
+    [[nodiscard]] bool has_local_style(lv_style_prop_t prop, lv_style_selector_t selector = 0) const noexcept {
+        lv_style_value_t value;
+        return lv_obj_get_local_style_prop(obj(), prop, &value, selector) == LV_STYLE_RES_FOUND;
+    }
+
     /// Remove all styles
     Derived& remove_all_styles() noexcept {
         lv_obj_remove_style_all(obj());

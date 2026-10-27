@@ -88,6 +88,12 @@ public:
     [[nodiscard]] operator lv_style_t*() noexcept { return &m_style; }
     [[nodiscard]] operator const lv_style_t*() const noexcept { return &m_style; }
 
+    /// Whether the style sets `prop`
+    [[nodiscard]] bool has(lv_style_prop_t prop) const noexcept {
+        lv_style_value_t value;
+        return lv_style_get_prop(&m_style, prop, &value) == LV_STYLE_RES_FOUND;
+    }
+
     /// Reset style to empty state
     Style& reset() noexcept {
         lv_style_reset(&m_style);
