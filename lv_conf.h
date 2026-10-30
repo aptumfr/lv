@@ -158,8 +158,11 @@
  *  DISPLAY DRIVERS
  *==================*/
 
-/* Native X11 driver - recommended for Linux desktop */
-#define LV_USE_X11 1
+/* Native X11 driver - recommended for Linux desktop. A build can define it 0
+ * where it finds no Xlib to link, as a 32-bit build on a 64-bit system. */
+#ifndef LV_USE_X11
+    #define LV_USE_X11 1
+#endif
 
 /* SDL driver - cross-platform simulator */
 #define LV_USE_SDL 0
