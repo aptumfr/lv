@@ -36,3 +36,7 @@ Thumbs.db
 docs/OBSERVER_API_PROPOSAL.md
 docs/API_COVERAGE.md
 docs/TODO.md
+
+# Python caches
+__pycache__/
+*.pyc
