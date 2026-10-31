@@ -43,6 +43,10 @@ LV_ATTRIBUTE_FLUSH_READY bool flush_is_last() noexcept {
     return lv_display_get_event_dsc(m_display, index);
 }
 
+[[nodiscard]] lv_display_flush_cb_t get_flush_cb() const noexcept {
+    return lv_display_get_flush_cb(m_display);
+}
+
 [[nodiscard]] uint32_t get_inactive_time() const noexcept {
     return lv_display_get_inactive_time(m_display);
 }
@@ -119,11 +123,9 @@ bool register_vsync_event(lv_event_cb_t event_cb, void * user_data) noexcept {
     return lv_display_register_vsync_event(m_display, event_cb, user_data);
 }
 
-// Not available in LVGL release/v9.5 (master-only API) — restore by regenerating
-// against a matching LVGL checkout.
-// bool remove_event(uint32_t index) noexcept {
-//     return lv_display_remove_event(m_display, index);
-// }
+bool remove_event(uint32_t index) noexcept {
+    return lv_display_remove_event(m_display, index);
+}
 
 uint32_t remove_event_cb_with_user_data(lv_event_cb_t event_cb, void * user_data) noexcept {
     return lv_display_remove_event_cb_with_user_data(m_display, event_cb, user_data);
@@ -131,6 +133,11 @@ uint32_t remove_event_cb_with_user_data(lv_event_cb_t event_cb, void * user_data
 
 Display& rotate_area(lv_area_t * area) noexcept {
     lv_display_rotate_area(m_display, area);
+    return *this;
+}
+
+Display& rotate_point_ccw(lv_point_t * point) noexcept {
+    lv_display_rotate_point_ccw(m_display, point);
     return *this;
 }
 
@@ -202,17 +209,15 @@ Display& set_resolution(int32_t hor_res, int32_t ver_res) noexcept {
     return *this;
 }
 
-// Not available in LVGL release/v9.5 (master-only API) — restore by regenerating
-// against a matching LVGL checkout.
-// Display& set_sync_cb(lv_display_sync_cb_t sync_cb) noexcept {
-//     lv_display_set_sync_cb(m_display, sync_cb);
-//     return *this;
-// }
-//
-// Display& set_sync_wait_cb(lv_display_sync_wait_cb_t wait_cb) noexcept {
-//     lv_display_set_sync_wait_cb(m_display, wait_cb);
-//     return *this;
-// }
+Display& set_sync_cb(lv_display_sync_cb_t sync_cb) noexcept {
+    lv_display_set_sync_cb(m_display, sync_cb);
+    return *this;
+}
+
+Display& set_sync_wait_cb(lv_display_sync_wait_cb_t wait_cb) noexcept {
+    lv_display_set_sync_wait_cb(m_display, wait_cb);
+    return *this;
+}
 
 Display& set_tile_cnt(uint32_t tile_cnt) noexcept {
     lv_display_set_tile_cnt(m_display, tile_cnt);
@@ -224,15 +229,13 @@ Display& set_user_data(void * user_data) noexcept {
     return *this;
 }
 
-// Not available in LVGL release/v9.5 (master-only API) — restore by regenerating
-// against a matching LVGL checkout.
-// LV_ATTRIBUTE_SYNC_READY bool sync_is_last() noexcept {
-//     return lv_display_sync_is_last(m_display);
-// }
-//
-// LV_ATTRIBUTE_SYNC_READY void sync_ready() noexcept {
-//     return lv_display_sync_ready(m_display);
-// }
+LV_ATTRIBUTE_SYNC_READY bool sync_is_last() noexcept {
+    return lv_display_sync_is_last(m_display);
+}
+
+LV_ATTRIBUTE_SYNC_READY void sync_ready() noexcept {
+    return lv_display_sync_ready(m_display);
+}
 
 Display& trigger_activity() noexcept {
     lv_display_trigger_activity(m_display);

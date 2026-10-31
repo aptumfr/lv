@@ -1162,6 +1162,8 @@ TEST_CASE("Bar widget") {
 #endif
 
 #if LV_USE_LIST
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations" // deprecated as LVGL 9.6's widget is
 TEST_CASE("List widget") {
     LvglFixture lv;
 
@@ -1178,6 +1180,7 @@ TEST_CASE("List widget") {
         CHECK(std::string(lv::List::button_text(btn.get())) == "Item 1");
     }
 }
+#pragma GCC diagnostic pop
 #endif
 
 #if LV_USE_TABVIEW
@@ -1265,6 +1268,8 @@ TEST_CASE("Tileview widget") {
 #endif
 
 #if LV_USE_WIN
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations" // deprecated as LVGL 9.6's widget is
 TEST_CASE("Window widget") {
     LvglFixture lv;
 
@@ -1280,6 +1285,7 @@ TEST_CASE("Window widget") {
         CHECK(title.get() != nullptr);
     }
 }
+#pragma GCC diagnostic pop
 #endif
 
 // ============================================================

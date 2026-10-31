@@ -9,6 +9,11 @@
     return lv_roller_get_options(m_obj);
 }
 
+Roller& set_options_translation_tag(const char * tag, lv_roller_mode_t mode) noexcept {
+    lv_roller_set_options_translation_tag(m_obj, tag, mode);
+    return *this;
+}
+
 bool set_selected_str(const char * sel_opt, lv_anim_enable_t anim) noexcept {
     return lv_roller_set_selected_str(m_obj, sel_opt, anim);
 }

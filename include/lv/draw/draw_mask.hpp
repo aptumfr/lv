@@ -13,7 +13,6 @@
 
 #if LV_VERSION_AT_LEAST(9, 5, 0)
 
-#include <src/draw/lv_draw_mask.h>
 #include "layer.hpp"
 #include "primitives.hpp"
 

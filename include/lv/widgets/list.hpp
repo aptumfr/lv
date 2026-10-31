@@ -8,6 +8,11 @@
 #include <lvgl.h>
 #include "../core/objectref.hpp"
 
+// lv_list is deprecated in LVGL 9.6 and removed in v10, and so is this
+// class; its own calls to LVGL's deprecated functions are not reported.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 namespace lv {
 
 /**
@@ -17,7 +22,7 @@ namespace lv {
  *
  * Size: sizeof(void*) - 4 or 8 bytes
  */
-class List : public ObjectView,
+class [[deprecated("lv_list is deprecated in LVGL 9.6 and removed in v10: build a list from a flex column")]] List : public ObjectView,
             public ObjectMixin<List>,
              public EventMixin<List>,
              public StyleMixin<List> {
@@ -56,7 +61,8 @@ public:
 
     /// Get button text
     [[nodiscard]] static const char* button_text(lv_obj_t* btn) noexcept {
-        return lv_list_get_button_text(nullptr, btn);
+        // The list is the button's parent: LVGL 9.6 checks it is one
+        return lv_list_get_button_text(lv_obj_get_parent(btn), btn);
     }
 
     // ==================== Size ====================
@@ -84,3 +90,5 @@ public:
 };
 
 } // namespace lv
+
+#pragma GCC diagnostic pop

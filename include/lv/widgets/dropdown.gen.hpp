@@ -25,8 +25,18 @@
     return lv_dropdown_get_text(m_obj);
 }
 
+Dropdown& set_options_translation_tag(const char * tag) noexcept {
+    lv_dropdown_set_options_translation_tag(m_obj, tag);
+    return *this;
+}
+
 Dropdown& set_text_static(const char * text) noexcept {
     lv_dropdown_set_text_static(m_obj, text);
+    return *this;
+}
+
+Dropdown& set_text_translation_tag(const char * tag) noexcept {
+    lv_dropdown_set_text_translation_tag(m_obj, tag);
     return *this;
 }
 

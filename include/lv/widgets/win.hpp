@@ -8,6 +8,11 @@
 #include <lvgl.h>
 #include "../core/objectref.hpp"
 
+// lv_win is deprecated in LVGL 9.6 and removed in v10, and so is this
+// class; its own calls to LVGL's deprecated functions are not reported.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 namespace lv {
 
 /**
@@ -17,7 +22,7 @@ namespace lv {
  *
  * Size: sizeof(void*) - 4 or 8 bytes
  */
-class Window : public ObjectView,
+class [[deprecated("lv_win is deprecated in LVGL 9.6 and removed in v10: build a window from a flex column")]] Window : public ObjectView,
             public ObjectMixin<Window>,
                public EventMixin<Window>,
                public StyleMixin<Window> {
@@ -77,3 +82,5 @@ public:
 };
 
 } // namespace lv
+
+#pragma GCC diagnostic pop

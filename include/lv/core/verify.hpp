@@ -166,6 +166,10 @@ static_assert(sizeof(Spangroup) == sizeof(void*),
 
 // ==================== Container Widgets ====================
 
+// List, Menu and Window are deprecated, as LVGL 9.6's widgets are: still checked.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 #if LV_USE_LIST
 static_assert(sizeof(List) == sizeof(void*),
     "List must be pointer-sized");
@@ -190,6 +194,8 @@ static_assert(sizeof(Tileview) == sizeof(void*),
 static_assert(sizeof(Window) == sizeof(void*),
     "Window must be pointer-sized");
 #endif
+
+#pragma GCC diagnostic pop
 
 #if LV_USE_MSGBOX
 static_assert(sizeof(Msgbox) == sizeof(void*),
@@ -279,9 +285,6 @@ static_assert(sizeof(Monkey) == sizeof(void*),
 #if LV_USE_SVG
 static_assert(sizeof(svg::Node) == sizeof(void*),
     "svg::Node must be pointer-sized");
-
-static_assert(sizeof(svg::RenderObj) == sizeof(void*),
-    "svg::RenderObj must be pointer-sized");
 #endif
 
 // ==================== State Types ====================

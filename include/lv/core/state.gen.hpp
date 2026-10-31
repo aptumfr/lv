@@ -5,11 +5,6 @@ lv_observer_t* add_observer_with_target(lv_observer_cb_t observer_cb, void * tar
     return lv_subject_add_observer_with_target(&m_subject, observer_cb, target, user_data);
 }
 
-State& copy_string(const char * buf) noexcept {
-    lv_subject_copy_string(&m_subject, buf);
-    return *this;
-}
-
 [[nodiscard]] float get_float() noexcept {
     return lv_subject_get_float(&m_subject);
 }
@@ -42,16 +37,6 @@ State& copy_string(const char * buf) noexcept {
     return lv_subject_get_string(&m_subject);
 }
 
-State& init_float(float value) noexcept {
-    lv_subject_init_float(&m_subject, value);
-    return *this;
-}
-
-State& init_string(char * buf, char * prev_buf, size_t size, const char * value) noexcept {
-    lv_subject_init_string(&m_subject, buf, prev_buf, size, value);
-    return *this;
-}
-
 State& set_float(float value) noexcept {
     lv_subject_set_float(&m_subject, value);
     return *this;
@@ -74,6 +59,16 @@ State& set_min_value_float(float min_value) noexcept {
 
 State& set_min_value_int(int32_t min_value) noexcept {
     lv_subject_set_min_value_int(&m_subject, min_value);
+    return *this;
+}
+
+State& set_string(const char * buf) noexcept {
+    lv_subject_set_string(&m_subject, buf);
+    return *this;
+}
+
+State& set_string_buffer_static(char * buf, char * prev_buf, size_t size) noexcept {
+    lv_subject_set_string_buffer_static(&m_subject, buf, prev_buf, size);
     return *this;
 }
 

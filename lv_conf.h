@@ -9,7 +9,7 @@
 /*====================
    COLOR SETTINGS
  *====================*/
-#define LV_COLOR_DEPTH 32
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_XRGB8888
 
 /*=========================
    STDLIB WRAPPER SETTINGS
@@ -93,11 +93,12 @@
 #define LV_USE_TILEVIEW   1
 #define LV_USE_WIN        1
 
-/* OpenGL ES driver (for 3D texture support) */
+/* OpenGL ES driver */
 #define LV_USE_OPENGLES   1
 
-/* 3D texture widget (requires LV_USE_OPENGLES) */
-#define LV_USE_3DTEXTURE  1
+/* 3D texture widget: it needs a draw unit that draws in 3D (an OpenGL ES one),
+ * which a headless desktop build has not */
+#define LV_USE_3DTEXTURE  0
 
 /*==================
  * THEMES
@@ -187,14 +188,21 @@
 /*==================
  * ASSERTS
  *==================*/
+/* LVGL's own assertions, and its checks of the arguments it is given, are on
+ * here, where the tests run: either failing is a bug, of LVGL or of its caller.
+ * LVGL leaves both off by default, as a device build does. */
+#define LV_USE_ASSERT               1
 #define LV_USE_ASSERT_NULL          1
 #define LV_USE_ASSERT_MALLOC        1
 #define LV_USE_ASSERT_STYLE         0
 #define LV_USE_ASSERT_MEM_INTEGRITY 0
-#define LV_USE_ASSERT_OBJ           0
+#define LV_USE_CHECK_ARG            1
+#define LV_USE_CHECK_OBJ_CLASSTYPE  1
+#define LV_CHECK_ARG_ASSERT_ON_FAIL 1
 /* A failed assertion, including a failed allocation, ends the program after
  * LVGL logs it, instead of LVGL's default while(1). */
-#define LV_ASSERT_HANDLER_INCLUDE   <stdlib.h>
+#define LV_ASSERT_USE_CUSTOM_INCLUDE 1
+#define LV_ASSERT_CUSTOM_INCLUDE    <stdlib.h>
 #define LV_ASSERT_HANDLER           abort();
 
 /*==================
@@ -249,7 +257,6 @@
 #define LV_USE_VECTOR_GRAPHIC 1
 #define LV_USE_THORVG 1
 #define LV_USE_THORVG_INTERNAL 1
-#define LV_USE_THORVG_EXTERNAL 0
 
 /* Lottie animation widget (requires ThorVG) */
 #define LV_USE_LOTTIE 1

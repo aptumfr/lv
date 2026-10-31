@@ -189,6 +189,8 @@ public:
     [[nodiscard]] void* get_user_data() const noexcept {
         return lv_anim_timeline_get_user_data(m_timeline);
     }
+
+#include "anim_timeline.gen.hpp"
 };
 
 } // namespace lv

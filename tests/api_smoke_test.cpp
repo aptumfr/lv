@@ -263,10 +263,9 @@ struct Dummy {
 #if LV_USE_OBSERVER
     {
         lv::Button btn2;
-        lv_subject_t subj;
-        lv_subject_init_int(&subj, 0);
-        [[maybe_unused]] auto* obs = btn2.bind_style_prop(LV_STYLE_WIDTH, lv::kPart::main, &subj);
-        lv_subject_deinit(&subj);
+        lv_subject_t* subj = lv_subject_create(LV_SUBJECT_TYPE_INT);
+        [[maybe_unused]] auto* obs = btn2.bind_style_prop(LV_STYLE_WIDTH, lv::kPart::main, subj);
+        lv_subject_delete(subj);
     }
 #endif
 

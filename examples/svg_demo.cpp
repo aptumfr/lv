@@ -12,6 +12,7 @@
 
 #include <lv/lv.hpp>
 #include <lv/draw/draw.hpp>
+#include <lv/libs/svg_render.hpp>
 #include <lv/assets/cursor.hpp>
 #include <cstdio>
 

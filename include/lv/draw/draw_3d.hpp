@@ -12,7 +12,6 @@
  */
 
 #include <lvgl.h>
-#include <src/draw/lv_draw_3d.h>
 
 #if LV_USE_3DTEXTURE
 

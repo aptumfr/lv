@@ -31,7 +31,6 @@
 
 #if LV_USE_VECTOR_GRAPHIC
 
-#include <src/draw/lv_draw_vector.h>
 
 namespace lv {
 

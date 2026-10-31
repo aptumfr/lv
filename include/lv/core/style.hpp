@@ -950,14 +950,12 @@ public:
     }
 
     Derived& margin_hor(int32_t m, lv_style_selector_t sel = 0) noexcept {
-        lv_obj_set_style_margin_left(obj(), m, sel);
-        lv_obj_set_style_margin_right(obj(), m, sel);
+        lv_obj_set_style_margin_hor(obj(), m, sel);
         return *static_cast<Derived*>(this);
     }
 
     Derived& margin_ver(int32_t m, lv_style_selector_t sel = 0) noexcept {
-        lv_obj_set_style_margin_top(obj(), m, sel);
-        lv_obj_set_style_margin_bottom(obj(), m, sel);
+        lv_obj_set_style_margin_ver(obj(), m, sel);
         return *static_cast<Derived*>(this);
     }
 

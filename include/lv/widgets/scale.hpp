@@ -139,7 +139,12 @@ public:
 
     /// Set section style
     Scale& section_style(lv_scale_section_t* section, lv_part_t part, lv_style_t* style) noexcept {
-        lv_scale_section_set_style(section, part, style);
+        switch (part) {
+        case LV_PART_MAIN:      lv_scale_set_section_style_main(m_obj, section, style); break;
+        case LV_PART_INDICATOR: lv_scale_set_section_style_indicator(m_obj, section, style); break;
+        case LV_PART_ITEMS:     lv_scale_set_section_style_items(m_obj, section, style); break;
+        default:                break;
+        }
         return *this;
     }
 

@@ -13,6 +13,7 @@
 #include <utility>
 #include <cstdint>
 #include <concepts>
+#include "flags.hpp"
 #include "wrap.hpp"
 #include "version.hpp"
 
@@ -193,7 +194,7 @@ public:
 
     /// Check if object has flag
     [[nodiscard]] bool has_flag(lv_obj_flag_t flag) const noexcept {
-        return lv_obj_has_flag(m_obj, flag);
+        return lv::has_flags(m_obj, flag);
     }
 
     // ==================== Type Identification ====================
@@ -657,20 +658,19 @@ public:
 
     /// Hide the object
     Derived& hide() noexcept {
-        lv_obj_add_flag(obj(), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(obj(), true);
         return *static_cast<Derived*>(this);
     }
 
     /// Show the object
     Derived& show() noexcept {
-        lv_obj_remove_flag(obj(), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(obj(), false);
         return *static_cast<Derived*>(this);
     }
 
     /// Set visibility
     Derived& visible(bool v) noexcept {
-        if (v) lv_obj_remove_flag(obj(), LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_add_flag(obj(), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(obj(), !v);
         return *static_cast<Derived*>(this);
     }
 
@@ -678,20 +678,19 @@ public:
 
     /// Set clickable flag
     Derived& clickable(bool v = true) noexcept {
-        if (v) lv_obj_add_flag(obj(), LV_OBJ_FLAG_CLICKABLE);
-        else lv_obj_remove_flag(obj(), LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(obj(), v);
         return *static_cast<Derived*>(this);
     }
 
     /// Add object flags
     Derived& add_flag(lv_obj_flag_t flag) noexcept {
-        lv_obj_add_flag(obj(), flag);
+        lv::set_flags(obj(), flag, true);
         return *static_cast<Derived*>(this);
     }
 
     /// Remove object flags
     Derived& remove_flag(lv_obj_flag_t flag) noexcept {
-        lv_obj_remove_flag(obj(), flag);
+        lv::set_flags(obj(), flag, false);
         return *static_cast<Derived*>(this);
     }
 
@@ -738,8 +737,7 @@ public:
 
     /// Enable/disable scrolling
     Derived& scrollable(bool v = true) noexcept {
-        if (v) lv_obj_add_flag(obj(), LV_OBJ_FLAG_SCROLLABLE);
-        else lv_obj_remove_flag(obj(), LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollable(obj(), v);
         return *static_cast<Derived*>(this);
     }
 

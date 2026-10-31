@@ -8,9 +8,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Options
 option(LV_CPP_USE_STD_FUNCTION "Enable std::function callbacks (heap allocation)" OFF)
-option(LV_BUILD_EXAMPLES "Build examples" ON)
-option(LV_BUILD_DEMOS "Build demos" ON)
-option(LV_BUILD_TESTS "Build tests" OFF)
+option(LV_CPP_BUILD_EXAMPLES "Build examples" ON)
+option(LV_CPP_BUILD_DEMOS "Build demos" ON)
+option(LV_CPP_BUILD_TESTS "Build tests" OFF)
 
 # Find LVGL - expect it to be a sibling directory or provided via LVGL_DIR
 if(NOT TARGET lvgl)
@@ -49,17 +49,17 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 # Examples
-if(LV_BUILD_EXAMPLES)
+if(LV_CPP_BUILD_EXAMPLES)
     add_subdirectory(examples)
 endif()
 
 # Demos
-if(LV_BUILD_DEMOS)
+if(LV_CPP_BUILD_DEMOS)
     add_subdirectory(demos)
 endif()
 
 # Tests
-if(LV_BUILD_TESTS)
+if(LV_CPP_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()

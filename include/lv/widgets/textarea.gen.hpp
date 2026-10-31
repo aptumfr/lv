@@ -54,11 +54,6 @@ Textarea& set_accepted_chars_static(const char * list) noexcept {
     return *this;
 }
 
-Textarea& set_align(lv_text_align_t align) noexcept {
-    lv_textarea_set_align(m_obj, align);
-    return *this;
-}
-
 Textarea& set_insert_replace(const char * txt) noexcept {
     lv_textarea_set_insert_replace(m_obj, txt);
     return *this;

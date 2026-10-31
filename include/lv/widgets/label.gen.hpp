@@ -18,6 +18,10 @@ void get_letter_pos(uint32_t char_id, lv_point_t * pos) const noexcept {
     return lv_label_get_long_mode(m_obj);
 }
 
+[[nodiscard]] int32_t get_max_lines() const noexcept {
+    return lv_label_get_max_lines(m_obj);
+}
+
 [[nodiscard]] bool get_recolor() const noexcept {
     return lv_label_get_recolor(m_obj);
 }
@@ -37,5 +41,10 @@ Label& ins_text(uint32_t pos, const char * txt) noexcept {
 
 [[nodiscard]] bool is_char_under_pos(lv_point_t * pos) const noexcept {
     return lv_label_is_char_under_pos(m_obj, pos);
+}
+
+Label& set_max_lines(int32_t lines) noexcept {
+    lv_label_set_max_lines(m_obj, lines);
+    return *this;
 }
 

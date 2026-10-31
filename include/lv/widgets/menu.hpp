@@ -8,6 +8,11 @@
 #include <lvgl.h>
 #include "../core/objectref.hpp"
 
+// lv_menu is deprecated in LVGL 9.6 and removed in v10, and so is this
+// class; its own calls to LVGL's deprecated functions are not reported.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 namespace lv {
 
 /**
@@ -17,7 +22,7 @@ namespace lv {
  *
  * Size: sizeof(void*) - 4 or 8 bytes
  */
-class Menu : public ObjectView,
+class [[deprecated("lv_menu is deprecated in LVGL 9.6 and removed in v10: build menu navigation from base widgets")]] Menu : public ObjectView,
             public ObjectMixin<Menu>,
              public EventMixin<Menu>,
              public StyleMixin<Menu> {
@@ -149,3 +154,5 @@ public:
 };
 
 } // namespace lv
+
+#pragma GCC diagnostic pop

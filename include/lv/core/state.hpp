@@ -39,6 +39,12 @@ private:
     lv_subject_t m_subject;
     T m_value;
 
+    // LVGL 9.6 deprecates lv_subject_init_*() and lv_subject_deinit() for
+    // lv_subject_create() and lv_subject_delete(), which allocate the subject.
+    // State keeps it embedded, without allocating, while LVGL 9 has them; LVGL
+    // 10 removes them.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     // Type-specific initialization
     void init_subject() noexcept {
         if constexpr (std::is_integral_v<T> && sizeof(T) <= sizeof(int32_t)) {
@@ -52,6 +58,11 @@ private:
             lv_subject_init_pointer(&m_subject, &m_value);
         }
     }
+
+    void deinit_subject() noexcept {
+        lv_subject_deinit(&m_subject);
+    }
+#pragma GCC diagnostic pop
 
     // Type-specific update
     void update_subject() noexcept {
@@ -75,7 +86,7 @@ public:
 
     /// Destructor
     ~State() noexcept {
-        lv_subject_deinit(&m_subject);
+        deinit_subject();
     }
 
     // Non-copyable (subjects can't be copied)

@@ -28,7 +28,8 @@ from typing import Optional
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent                         # lv/
 LV_WRAPPER = ROOT / "include" / "lv"
-LVGL_SRC = ROOT.parent / "lvgl" / "src"
+# LVGL 9.6 keeps its public headers in include/lvgl; what stays in src is private.
+LVGL_SRC = ROOT.parent / "lvgl" / "include" / "lvgl"
 
 # ---------------------------------------------------------------------------
 # Configuration: prefix → (class_name, hpp_path_relative_to_LV_WRAPPER, is_mixin)
@@ -168,6 +169,7 @@ class CFunction:
     params: list[Param]
     is_const: bool = False      # first param is const lv_obj_t*
     source_file: str = ""
+    deprecated: bool = False    # declared LV_DEPRECATED: LVGL removes it in v10
 
     @property
     def extra_params(self) -> list[Param]:
@@ -303,11 +305,19 @@ def normalize_type(t: str) -> str:
     return t
 
 
+# LV_DEPRECATED("why") before a declaration: the message, a string that may hold
+# parentheses or several strings joined, or a macro naming one.
+DEPRECATED_RE = re.compile(r'LV_DEPRECATED\s*\(\s*(?:\w+|(?:"(?:[^"\\]|\\.)*"\s*)+)\)')
+DEPRECATED_DECL_RE = re.compile(DEPRECATED_RE.pattern + r"\s*(?:LV_ATTRIBUTE_\w+\s+)*[\w\s\*]+?\b(lv_\w+)\s*\(")
+
+
 def parse_headers(lvgl_src: Path) -> list[CFunction]:
     """Parse all LVGL headers and extract function declarations."""
     funcs = []
     for hfile in sorted(lvgl_src.rglob("*.h")):
         text = hfile.read_text(errors="replace")
+        deprecated = {m.group(1) for m in DEPRECATED_DECL_RE.finditer(text)}
+        text = DEPRECATED_RE.sub("", text)
         # Remove block comments
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
         # Remove line comments
@@ -334,6 +344,7 @@ def parse_headers(lvgl_src: Path) -> list[CFunction]:
                 params=params,
                 is_const=is_const,
                 source_file=str(hfile.relative_to(lvgl_src)),
+                deprecated=fname in deprecated,
             ))
     return funcs
 
@@ -521,6 +532,10 @@ def should_skip_func(func: CFunction, skip_set: set[str],
     if func.name in wrapped:
         return "already wrapped"
 
+    # LVGL removes it in v10: wrap its replacement instead
+    if func.deprecated:
+        return "deprecated"
+
     # Explicit skip list
     if func.name in skip_set:
         return "in skip list"
@@ -645,6 +660,22 @@ def _resolve_mixin_conflicts(modules: dict[str, ModuleInfo],
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
+def dedupe_methods(methods: list[GeneratedMethod]) -> list[GeneratedMethod]:
+    """Drop methods with the C++ name and parameter types of an earlier one.
+
+    A getter and a setter may share a name (a style property's
+    lv_obj_get_style_<x>(part) and lv_obj_set_style_<x>(value, selector)):
+    they overload each other, and both are kept."""
+    seen: set[tuple[str, tuple[str, ...]]] = set()
+    unique = []
+    for m in methods:
+        key = (m.cpp_name, tuple(p.type for p in m.params))
+        if key not in seen:
+            seen.add(key)
+            unique.append(m)
+    return unique
+
+
 def run(args: argparse.Namespace) -> int:
     lvgl_src = args.lvgl_src
     if not lvgl_src.is_dir():
@@ -712,15 +743,8 @@ def run(args: argparse.Namespace) -> int:
         method = classify_method(func, prefix, class_name, is_mixin, name)
         mod.methods.append(method)
 
-    # Deduplicate methods with same C++ name within a module
     for mod in modules.values():
-        seen: dict[str, GeneratedMethod] = {}
-        unique = []
-        for m in mod.methods:
-            if m.cpp_name not in seen:
-                seen[m.cpp_name] = m
-                unique.append(m)
-        mod.methods = unique
+        mod.methods = dedupe_methods(mod.methods)
 
     # Resolve name conflicts between mixin classes that share inheritance.
     # Widgets inherit ObjectMixin + StyleMixin + EventMixin, so method names
@@ -753,10 +777,11 @@ def run(args: argparse.Namespace) -> int:
     generated_count = 0
     for key in sorted(modules):
         mod = modules[key]
-        if not mod.methods:
-            continue
-
         out_path = LV_WRAPPER / gen_hpp_path(mod.hpp_path, mod.class_name, mod.is_mixin)
+        # A file that wraps nothing any more (everything it wrapped is now
+        # deprecated, for instance) is emptied, as its class still includes it.
+        if not mod.methods and not out_path.exists():
+            continue
         content = gen_file_content(mod)
 
         if args.dry_run:
@@ -781,7 +806,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Generate C++ wrapper methods for LVGL C functions")
     parser.add_argument("--lvgl-src", type=Path, default=LVGL_SRC,
-                        help="Path to LVGL's src directory (default: sibling lvgl/src)")
+                        help="Path to LVGL's public headers (default: sibling lvgl/include/lvgl)")
     parser.add_argument("--dry-run", action="store_true",
                         help="Show what would be generated without writing files")
     parser.add_argument("--report", action="store_true",

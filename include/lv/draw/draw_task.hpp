@@ -8,7 +8,6 @@
 #include <lvgl.h>
 #include "../core/version.hpp"
 #if LV_VERSION_AT_LEAST(9, 5, 0)
-#include <src/draw/lv_draw_mask.h>
 #endif
 
 namespace lv {

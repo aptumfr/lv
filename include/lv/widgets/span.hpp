@@ -87,7 +87,7 @@ public:
 
     /// Set text align
     Spangroup& align(lv_text_align_t a) noexcept {
-        lv_spangroup_set_align(m_obj, a);
+        lv_obj_set_style_text_align(m_obj, a, LV_PART_MAIN);
         return *this;
     }
 
@@ -128,9 +128,21 @@ public:
         return *this;
     }
 
-    /// Set wrap mode
+    /// Set wrap mode. LVGL 9.6 derives it from the size: content-sized expands,
+    /// a fixed width wraps; this sets the size as lv_spangroup_set_mode() does.
     Spangroup& mode(lv_span_mode_t m) noexcept {
-        lv_spangroup_set_mode(m_obj, m);
+        if (m == LV_SPAN_MODE_EXPAND) {
+            lv_obj_set_width(m_obj, LV_SIZE_CONTENT);
+            lv_obj_set_height(m_obj, LV_SIZE_CONTENT);
+        } else if (m == LV_SPAN_MODE_BREAK || m == LV_SPAN_MODE_FIXED) {
+            if (lv_obj_get_style_width(m_obj, LV_PART_MAIN) == LV_SIZE_CONTENT)
+                lv_obj_set_width(m_obj, 100);
+            if (m == LV_SPAN_MODE_BREAK)
+                lv_obj_set_height(m_obj, LV_SIZE_CONTENT);
+            else if (lv_obj_get_style_height(m_obj, LV_PART_MAIN) == LV_SIZE_CONTENT)
+                lv_obj_set_content_height(m_obj, 100);
+        }
+        lv_spangroup_refresh(m_obj);
         return *this;
     }
 

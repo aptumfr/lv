@@ -14,3 +14,9 @@
      (LVGL_VERSION_MAJOR == (major) && LVGL_VERSION_MINOR > (minor)) || \
      (LVGL_VERSION_MAJOR == (major) && LVGL_VERSION_MINOR == (minor) && LVGL_VERSION_PATCH >= (patch)))
 #endif
+
+// The wrappers (their generated parts above all) follow LVGL 9.6's API: its
+// per-flag setters, its public headers, its deprecations.
+#if !LV_VERSION_AT_LEAST(9, 6, 0)
+#error "lv needs LVGL 9.6 or later"
+#endif

@@ -14,7 +14,7 @@
  */
 
 #include <lvgl.h>
-#include <src/draw/lv_image_decoder_private.h>  // For full struct definitions
+#include <lvgl_private.h>  // For full struct definitions (private API)
 
 namespace lv {
 

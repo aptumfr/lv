@@ -46,17 +46,12 @@ Spangroup& delete_span(lv_span_t * span) noexcept {
     return lv_spangroup_get_overflow(m_obj);
 }
 
-[[nodiscard]] lv_span_t* get_span_by_point(const lv_point_t * point) const noexcept {
-    return lv_spangroup_get_span_by_point(m_obj, point);
+[[nodiscard]] lv_span_t* get_span_by_point(const lv_point_t * p) const noexcept {
+    return lv_spangroup_get_span_by_point(m_obj, p);
 }
 
 [[nodiscard]] lv_span_coords_t get_span_coords(const lv_span_t * span) const noexcept {
     return lv_spangroup_get_span_coords(m_obj, span);
-}
-
-Spangroup& refresh() noexcept {
-    lv_spangroup_refresh(m_obj);
-    return *this;
 }
 
 Spangroup& set_span_style(lv_span_t * span, const lv_style_t * style) noexcept {
