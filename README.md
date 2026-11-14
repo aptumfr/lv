@@ -69,7 +69,7 @@ private:
 Place LVGL as a sibling directory:
 ```
 parent/
-├── lvgl/          # LVGL 9.4 source (git clone -b release/v9.4 https://github.com/lvgl/lvgl)
+├── lvgl/          # LVGL 9.6 source
 └── lv/            # This project
 ```
 
@@ -89,11 +89,55 @@ With custom LVGL path:
 cmake -B build -DLVGL_DIR=/path/to/lvgl
 ```
 
+### Exceptions, RTTI and the C++ standard library
+
+lv's headers build with and without exceptions and RTTI. By default the
+`lv::lv` CMake target leaves both as each consumer has them: lv is
+header-only, so a flag it gave would reach every C++ source of a target that
+links it, not lv alone. To set them for every consumer with GCC and Clang:
+
+```bash
+cmake -B build -DLVGL_DIR=/path/to/lvgl \
+  -DLV_CPP_ENABLE_EXCEPTIONS=OFF -DLV_CPP_ENABLE_RTTI=OFF
+```
+
+Each option is `ON`, `OFF` or empty (the default, the consumer's own). They
+do not affect LVGL's C sources and do not remove the C++ standard library:
+normal `g++` builds still link `libstdc++` when needed, and Clang uses its
+selected C++ standard library. To set them for one target only, give that
+target the flags itself (`target_compile_options(my_app PRIVATE
+-fno-exceptions -fno-rtti)`). They are independent of
+`LV_CPP_USE_STD_FUNCTION`, which defaults to `OFF`. On other compilers,
+configure the equivalent language options through your toolchain.
+
+A regular application can use `std::string`, containers and other standard
+library facilities while exceptions and RTTI remain disabled. Those flags do
+not make all library failure paths recoverable without exceptions.
+
+For a minimal consumer that needs no C++ standard-library linkage, apply the
+additional flags to the application target, not globally:
+
+```cmake
+target_link_libraries(my_app PRIVATE lv::lv)
+target_compile_options(my_app PRIVATE -ffreestanding -fno-exceptions -fno-rtti)
+target_link_options(my_app PRIVATE -nostdlib++)
+```
+
+This recipe requires a compiler supporting `-nostdlib++` (verified with GCC
+15.2 and Clang 18). The extra flags are opt-in: `-ffreestanding` changes compiler
+assumptions; `-nostdlib++` stops automatic C++ standard-library linking. The
+application and its dependencies must not require unsupplied C++ runtime
+symbols. C libraries and compiler support libraries may still be needed.
+Freestanding compilation alone does not provide bare-metal startup code.
+
+For static C++ standard-library linkage instead of omission, GCC's
+`-static-libstdc++` embeds the required library code; it does not remove it.
+
 ### Requirements
 
 - C++20 compiler (GCC 11+, Clang 14+, MSVC 2022+)
 - CMake 3.20+
-- LVGL 9.4
+- LVGL 9.6
 - X11 or SDL2 (for display backend in examples/demos)
 
 ## Documentation

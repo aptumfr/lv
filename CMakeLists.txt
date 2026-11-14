@@ -8,6 +8,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Options
 option(LV_CPP_USE_STD_FUNCTION "Enable std::function callbacks (heap allocation)" OFF)
+# lv's headers build with and without exceptions and RTTI. Empty (the
+# default) leaves them as each consumer has them; ON or OFF sets them for the
+# C++ sources of every target that links lv::lv.
+set(LV_CPP_ENABLE_EXCEPTIONS "" CACHE STRING "C++ exceptions in lv consumers: ON, OFF, or empty for the consumer's own")
+set_property(CACHE LV_CPP_ENABLE_EXCEPTIONS PROPERTY STRINGS ";ON;OFF")
+set(LV_CPP_ENABLE_RTTI "" CACHE STRING "C++ RTTI in lv consumers: ON, OFF, or empty for the consumer's own")
+set_property(CACHE LV_CPP_ENABLE_RTTI PROPERTY STRINGS ";ON;OFF")
 option(LV_CPP_BUILD_EXAMPLES "Build examples" ON)
 option(LV_CPP_BUILD_DEMOS "Build demos" ON)
 option(LV_CPP_BUILD_TESTS "Build tests" OFF)
@@ -35,6 +42,26 @@ target_include_directories(lv INTERFACE
 target_link_libraries(lv INTERFACE lvgl)
 
 target_compile_features(lv INTERFACE cxx_std_20)
+
+# These are consumer settings: lv is header-only, so a flag here reaches every
+# C++ source of a target that links it. Applied only when asked, and only to
+# C++, leaving LVGL's C sources and the standard-library link choice unchanged.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    if(NOT LV_CPP_ENABLE_EXCEPTIONS STREQUAL "")
+        if(LV_CPP_ENABLE_EXCEPTIONS)
+            target_compile_options(lv INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-fexceptions>)
+        else()
+            target_compile_options(lv INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>)
+        endif()
+    endif()
+    if(NOT LV_CPP_ENABLE_RTTI STREQUAL "")
+        if(LV_CPP_ENABLE_RTTI)
+            target_compile_options(lv INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-frtti>)
+        else()
+            target_compile_options(lv INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+        endif()
+    endif()
+endif()
 
 # Configuration options as compile definitions
 if(LV_CPP_USE_STD_FUNCTION)
