@@ -631,11 +631,19 @@ def should_skip_func(func: CFunction, skip_set: set[str],
 
     first = func.params[0].type
     expected_types = _expected_self_types(prefix)
-    if not any(et in first for et in expected_types):
+    if not any(is_self_param(first, et) for et in expected_types):
         return f"first param '{first}' not expected self type"
 
     return None
 
+
+def is_self_param(c_type: str, self_type: str) -> bool:
+    """Whether a first parameter of c_type takes the object a method is called on.
+
+    Only one pointer to self_type, const or not: `lv_obj_t **` names a pointer
+    the caller keeps, which a method has no place for.
+    """
+    return re.fullmatch(rf"(?:const\s+)?{re.escape(self_type)}\s*\*", c_type.strip()) is not None
 
 
 def _expected_self_types(prefix: str) -> list[str]:

@@ -462,11 +462,6 @@ Derived& move_to(int32_t x, int32_t y) noexcept {
     return *static_cast<Derived*>(this);
 }
 
-Derived& null_on_delete() noexcept {
-    lv_obj_null_on_delete(obj());
-    return *static_cast<Derived*>(this);
-}
-
 [[nodiscard]] bool obj_is_focused() const noexcept {
     return lv_obj_is_focused(obj());
 }

@@ -52,6 +52,25 @@ void lv_obj_new(lv_obj_t * obj, int32_t v);
         self.assertIsNone(should_skip_func(functions["lv_obj_new"], set(), set()))
 
 
+class ReceiverTests(unittest.TestCase):
+    # lv_obj_null_on_delete(lv_obj_t ** obj_ptr) takes a pointer the caller
+    # keeps: made a method, it passed the object, and failed once called.
+    def test_only_one_pointer_to_the_object_makes_a_method(self):
+        header = """
+void lv_obj_null_on_delete(lv_obj_t ** obj_ptr);
+void lv_obj_set_x(lv_obj_t * obj, int32_t x);
+int32_t lv_obj_get_x(const lv_obj_t * obj);
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "lv_test.h").write_text(header)
+            functions = {f.name: f for f in parse_headers(Path(tmp))}
+        reason = should_skip_func(functions["lv_obj_null_on_delete"], set(), set())
+        self.assertIsNotNone(reason)
+        self.assertIn("not expected self type", reason)
+        self.assertIsNone(should_skip_func(functions["lv_obj_set_x"], set(), set()))
+        self.assertIsNone(should_skip_func(functions["lv_obj_get_x"], set(), set()))
+
+
 class OverloadTests(unittest.TestCase):
     # A style property's getter and setter share a name: both are generated.
     def test_a_getter_and_a_setter_of_one_name_are_both_kept(self):
