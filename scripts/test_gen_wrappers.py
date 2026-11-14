@@ -71,6 +71,19 @@ int32_t lv_obj_get_x(const lv_obj_t * obj);
         self.assertIsNone(should_skip_func(functions["lv_obj_get_x"], set(), set()))
 
 
+class SkipListTests(unittest.TestCase):
+    # These move coordinates behind LVGL's back, or redo what LVGL does itself:
+    # as methods of every object, they read like ways to place or size one.
+    def test_functions_lvgl_undoes_or_does_itself_are_not_methods(self):
+        from gen_wrappers import load_overrides
+        skip, _ = load_overrides()
+        for name in ("lv_obj_move_children_by", "lv_obj_move_to", "lv_obj_refr_pos",
+                     "lv_obj_refr_size", "lv_obj_refresh_self_size"):
+            with self.subTest(name=name):
+                function = CFunction("void", name, [Param("lv_obj_t*", "obj")])
+                self.assertEqual(should_skip_func(function, skip, set()), "in skip list")
+
+
 class OverloadTests(unittest.TestCase):
     # A style property's getter and setter share a name: both are generated.
     def test_a_getter_and_a_setter_of_one_name_are_both_kept(self):

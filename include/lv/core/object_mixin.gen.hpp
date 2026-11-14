@@ -452,16 +452,6 @@ Derived& mark_layout_as_dirty() noexcept {
     return *static_cast<Derived*>(this);
 }
 
-Derived& move_children_by(int32_t x_diff, int32_t y_diff, bool ignore_floating) noexcept {
-    lv_obj_move_children_by(obj(), x_diff, y_diff, ignore_floating);
-    return *static_cast<Derived*>(this);
-}
-
-Derived& move_to(int32_t x, int32_t y) noexcept {
-    lv_obj_move_to(obj(), x, y);
-    return *static_cast<Derived*>(this);
-}
-
 [[nodiscard]] bool obj_is_focused() const noexcept {
     return lv_obj_is_focused(obj());
 }
@@ -479,19 +469,6 @@ Derived& move_to(int32_t x, int32_t y) noexcept {
 Derived& readjust_scroll(lv_anim_enable_t anim_en) noexcept {
     lv_obj_readjust_scroll(obj(), anim_en);
     return *static_cast<Derived*>(this);
-}
-
-Derived& refr_pos() noexcept {
-    lv_obj_refr_pos(obj());
-    return *static_cast<Derived*>(this);
-}
-
-bool refr_size() noexcept {
-    return lv_obj_refr_size(obj());
-}
-
-bool refresh_self_size() noexcept {
-    return lv_obj_refresh_self_size(obj());
 }
 
 Derived& refresh_style(lv_part_t part, lv_style_prop_t prop) noexcept {

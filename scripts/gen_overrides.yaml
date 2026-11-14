@@ -1,4 +1,17 @@
 # Explicit exceptions only. Public low-level APIs are eligible for wrapping.
 # Deprecated APIs are detected from LVGL declarations automatically.
-skip: []
+# Each exception names why it is not a method of every object.
+skip:
+  # Shifts every child's coordinates, recursively, with no redraw and no event:
+  # the screen and the coordinates stop matching. LVGL calls it when it moves or scrolls.
+  - lv_obj_move_children_by
+  # Sets the coordinates without the style x and y, so LVGL's next position
+  # refresh or layout puts the object back. pos(), x() and y() last.
+  - lv_obj_move_to
+  # Recomputes the position from the styles, which LVGL does itself.
+  - lv_obj_refr_pos
+  # Recomputes the size from the styles, which LVGL does itself.
+  - lv_obj_refr_size
+  # For a widget's own code, after the size of its content changes.
+  - lv_obj_refresh_self_size
 rename: {}
