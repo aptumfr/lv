@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import bisect
 import os
 import re
 import sys
@@ -29,7 +30,16 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent                         # lv/
 LV_WRAPPER = ROOT / "include" / "lv"
 # LVGL 9.6 keeps its public headers in include/lvgl; what stays in src is private.
-LVGL_SRC = ROOT.parent / "lvgl" / "include" / "lvgl"
+def default_lvgl_headers() -> Path:
+    if os.environ.get("LVGL_DIR"):
+        # An explicit selection must fail clearly rather than use another LVGL.
+        return Path(os.environ["LVGL_DIR"]) / "include" / "lvgl"
+    candidates = [ROOT.parent / "lvgl" / "include" / "lvgl",
+                   ROOT.parent.parent / "third_party" / "lvgl" / "include" / "lvgl"]
+    return next((path for path in candidates if path.is_dir()), candidates[0])
+
+
+LVGL_SRC = default_lvgl_headers()
 
 # ---------------------------------------------------------------------------
 # Configuration: prefix → (class_name, hpp_path_relative_to_LV_WRAPPER, is_mixin)
@@ -90,6 +100,13 @@ PREFIX_MAP: dict[str, tuple[str, str, bool]] = {
     "lv_subject":       ("State",         "core/state.hpp",            False),
 }
 
+# Public APIs that are functions rather than methods. In particular, a class
+# factory takes a class descriptor, not an existing object's `this` pointer.
+NAMESPACE_MAP = {
+    "lv_obj_class": ("lv::obj_class", "core/obj_class.gen.hpp"),
+    "lv_draw": ("lv::draw", "draw/api.gen.hpp"),
+}
+
 # Sort by prefix length descending so longer prefixes match first
 _SORTED_PREFIXES = sorted(PREFIX_MAP.keys(), key=len, reverse=True)
 
@@ -120,34 +137,6 @@ _CPP_KEYWORDS = {
     "concept", "requires", "co_await", "co_return", "co_yield",
 }
 
-# Types that indicate a function should be skipped (conditional/internal features)
-_SKIP_TYPES = {
-    "lv_property_t",
-    "lv_obj_spec_attr_t",
-    "lv_obj_id_t",
-    "lv_indev_touch_data_t",
-    "lv_indev_gesture_recognizer_t",
-    "lv_style_value_t",         # internal style value union
-    "lv_style_prop_t",          # when used as first param (not self)
-}
-
-# Function name patterns to skip (feature-gated or internal)
-_SKIP_FUNC_PATTERNS = [
-    "lv_indev_gesture_",        # behind LV_USE_GESTURE_RECOGNITION
-    "lv_indev_scroll_handler",  # internal scroll processing
-    "lv_indev_scroll_throw",    # internal scroll processing
-    "lv_indev_find_scroll",     # internal scroll processing
-    "lv_indev_recognizer_",     # gesture recognizer internals
-    "lv_display_get_screen_by_name",  # requires LV_USE_OBJ_NAME
-    "lv_indev_set_pinch_",            # behind LV_USE_GESTURE_RECOGNITION
-    "lv_indev_set_rotation_rad",      # behind LV_USE_GESTURE_RECOGNITION
-    "lv_indev_set_gesture_data",      # behind LV_USE_GESTURE_RECOGNITION
-    "lv_indev_get_gesture_center",    # behind LV_USE_GESTURE_RECOGNITION
-    "lv_indev_get_gesture_primary",   # behind LV_USE_GESTURE_RECOGNITION
-    "lv_calendar_set_chinese_mode",   # behind LV_USE_CALENDAR_CHINESE
-]
-
-
 # ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
@@ -158,6 +147,11 @@ class Param:
 
     def decl(self) -> str:
         """C++ parameter declaration."""
+        if "(*)" in self.type:
+            return self.type.replace("(*)", f"(*{self.name})", 1)
+        if "[" in self.type:
+            base, suffix = self.type.split("[", 1)
+            return f"{base.strip()} {self.name}[{suffix}"
         return f"{self.type} {self.name}"
 
 
@@ -170,6 +164,8 @@ class CFunction:
     is_const: bool = False      # first param is const lv_obj_t*
     source_file: str = ""
     deprecated: bool = False    # declared LV_DEPRECATED: LVGL removes it in v10
+    guards: tuple[str, ...] = ()
+    attributes: tuple[str, ...] = ()
 
     @property
     def extra_params(self) -> list[Param]:
@@ -188,6 +184,8 @@ class GeneratedMethod:
     is_const: bool
     class_name: str
     is_mixin: bool
+    guards: tuple[str, ...] = ()
+    attributes: tuple[str, ...] = ()
 
 
 @dataclass
@@ -200,28 +198,14 @@ class ModuleInfo:
     total_c_funcs: int = 0
     already_wrapped: int = 0
     skipped: int = 0
+    namespace: str = ""
+    functions: list[CFunction] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
 # Overrides (loaded from gen_overrides.yaml if available, or inline defaults)
 # ---------------------------------------------------------------------------
-DEFAULT_SKIP = {
-    # va_list / variadic — not useful in C++
-    "lv_label_set_text_vfmt",
-    # Internal / private
-    "_lv_",
-    # Property system (behind LV_USE_OBJ_PROPERTY, not universally available)
-    "lv_obj_get_property",
-    "lv_obj_set_property",
-    "lv_obj_get_properties",
-    # ID system (behind LV_USE_OBJ_ID)
-    "lv_obj_assign_id",
-    "lv_obj_stringify_id",
-    "lv_obj_free_id",
-    "lv_obj_id_compare",
-    # Functions using callback typedefs that need special wrapping
-    "lv_obj_class_create_obj",
-}
+DEFAULT_SKIP = {"_lv_"}  # private names, not public declarations
 
 DEFAULT_RENAME: dict[str, str] = {}
 
@@ -252,46 +236,61 @@ def load_overrides() -> tuple[set[str], dict[str, str]]:
 # ---------------------------------------------------------------------------
 # Regex to match function declarations in LVGL headers.
 # Handles multi-line declarations by first joining continuation lines.
+# Recognize the start only; balanced scanning below handles callback arguments.
 FUNC_DECL_RE = re.compile(
-    r"^"
-    r"(?:(?:static\s+inline|LV_ATTRIBUTE_\w+|extern)\s+)*"  # optional qualifiers
-    r"([\w\s\*]+?)"                   # return type (group 1)
-    r"\s+(lv_\w+)"                    # function name (group 2)
-    r"\s*\(([^)]*)\)"                 # parameters (group 3)
-    r"\s*(?:LV_FORMAT_ATTRIBUTE\([^)]*\))?"  # optional format attr
-    r"\s*;",
-    re.MULTILINE,
-)
+    r"^[ \t]*(?:(?:static\s+inline|LV_ATTRIBUTE_\w+|extern)\s+)*"
+    r"([\w*][\w* \t]*?)\s+(lv_\w+)\s*\(", re.MULTILINE)
 
-PARAM_RE = re.compile(
-    r"^\s*((?:const\s+)?[\w\s\*]+?)\s+(\w+)\s*$"
-)
+
+def closing_paren(text: str, opening: int) -> int:
+    depth = 0
+    for i in range(opening, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError("unclosed parameter list")
+
+
+def split_params(raw: str) -> list[str]:
+    parts, start, depth = [], 0, 0
+    for i, ch in enumerate(raw):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(raw[start:i].strip())
+            start = i + 1
+    parts.append(raw[start:].strip())
+    return parts
 
 
 def parse_params(raw: str) -> list[Param]:
-    """Parse a C parameter list string into Param objects."""
-    raw = raw.strip()
-    if not raw or raw == "void":
+    if raw.strip() in ("", "void"):
         return []
-    parts = raw.split(",")
     params = []
-    for part in parts:
-        part = part.strip()
+    for part in split_params(raw):
         if part == "...":
             params.append(Param("...", ""))
             continue
-        m = PARAM_RE.match(part)
-        if m:
-            params.append(Param(m.group(1).strip(), m.group(2).strip()))
-        else:
-            # Fallback: try to split on last space/star
-            # e.g., "lv_obj_t*parent" (no space)
-            idx = max(part.rfind(" "), part.rfind("*"))
-            if idx > 0:
-                ptype = part[: idx + 1].strip()
-                pname = part[idx + 1 :].strip()
-                if pname:
-                    params.append(Param(ptype, pname))
+        callback = re.search(r"\(\s*\*\s*(\w+)\s*\)", part)
+        if callback:
+            name = callback.group(1)
+            abstract = part[:callback.start()] + "(*)" + part[callback.end():]
+            params.append(Param(abstract.strip(), name))
+            continue
+        array = re.match(r"(.*?)\b(\w+)\s*((?:\[[^]]*\]\s*)+)$", part)
+        if array:
+            params.append(Param(array[1].strip() + " " + array[3].strip(), array[2]))
+            continue
+        value = re.match(r"(.+?)[ \t*]+(\w+)$", part, re.DOTALL)
+        if not value:
+            raise ValueError(f"unsupported parameter declaration: {part}")
+        name = value[2]
+        params.append(Param(part[:part.rfind(name)].strip(), name))
     return params
 
 
@@ -311,55 +310,86 @@ DEPRECATED_RE = re.compile(r'LV_DEPRECATED\s*\(\s*(?:\w+|(?:"(?:[^"\\]|\\.)*"\s*
 DEPRECATED_DECL_RE = re.compile(DEPRECATED_RE.pattern + r"\s*(?:LV_ATTRIBUTE_\w+\s+)*[\w\s\*]+?\b(lv_\w+)\s*\(")
 
 
+def conditional_ranges(text: str) -> tuple[list[int], list[tuple[str, ...]]]:
+    """Conditions at each line, excluding header guards and C++ linkage guards."""
+    offsets, guards, stack = [], [], []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        offsets.append(offset)
+        guards.append(tuple(frame[1] for frame in stack if frame[1]))
+        offset += len(line)
+        directive = re.match(r"\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)", line)
+        if not directive:
+            continue
+        kind, value = directive[1], directive[2].strip()
+        if kind in ("if", "ifdef", "ifndef"):
+            ignore = value == "__cplusplus" or (kind == "ifndef" and
+                      bool(re.fullmatch(r"[A-Z_][A-Z_0-9]*_H_?", value)))
+            condition = value if kind == "if" else f"defined({value})"
+            if kind == "ifndef":
+                condition = "!" + condition
+            stack.append(([condition], None if ignore else condition))
+        elif kind in ("elif", "else") and stack:
+            previous, current = stack[-1]
+            condition = "!(" + " || ".join(f"({x})" for x in previous) + ")"
+            if kind == "elif":
+                condition += f" && ({value})"
+                previous.append(value)
+            stack[-1] = (previous, condition if current is not None else None)
+        elif kind == "endif" and stack:
+            stack.pop()
+    return offsets, guards
+
+
 def parse_headers(lvgl_src: Path) -> list[CFunction]:
-    """Parse all LVGL headers and extract function declarations."""
+    """Parse public declarations, retaining their feature conditions."""
     funcs = []
     for hfile in sorted(lvgl_src.rglob("*.h")):
         text = hfile.read_text(errors="replace")
         deprecated = {m.group(1) for m in DEPRECATED_DECL_RE.finditer(text)}
         text = DEPRECATED_RE.sub("", text)
-        # Remove block comments
-        text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-        # Remove line comments
+        text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), text, flags=re.DOTALL)
         text = re.sub(r"//[^\n]*", "", text)
-        # Join line continuations
         text = re.sub(r"\\\n", " ", text)
-        # Remove preprocessor directives
-        text = re.sub(r"^\s*#[^\n]*$", "", text, flags=re.MULTILINE)
-
-        for m in FUNC_DECL_RE.finditer(text):
-            ret_type = normalize_type(m.group(1))
-            fname = m.group(2)
-            params_raw = m.group(3)
-            params = parse_params(params_raw)
-
-            # Determine constness from first parameter
-            is_const = False
-            if params and "const" in params[0].type:
-                is_const = True
-
+        offsets, guards = conditional_ranges(text)
+        # Keep offsets stable while removing directives from declaration matching.
+        cleaned = re.sub(r"^[ \t]*#[^\n]*", lambda m: " " * len(m[0]), text, flags=re.MULTILINE)
+        for match in FUNC_DECL_RE.finditer(cleaned):
+            if match[1].strip() in {"return", "else", "case"}:
+                continue
+            opening = match.end() - 1
+            try:
+                end = closing_paren(cleaned, opening)
+                suffix = cleaned[end + 1:].lstrip()
+                if suffix.startswith("LV_FORMAT_ATTRIBUTE"):
+                    attr = suffix.index("(")
+                    suffix = suffix[closing_paren(suffix, attr) + 1:].lstrip()
+                if not suffix.startswith((";", "{")):
+                    continue
+                params = parse_params(cleaned[opening + 1:end])
+            except ValueError as error:
+                raise ValueError(f"{hfile}: {match[2]}: {error}") from error
             funcs.append(CFunction(
-                return_type=ret_type,
-                name=fname,
-                params=params,
-                is_const=is_const,
-                source_file=str(hfile.relative_to(lvgl_src)),
-                deprecated=fname in deprecated,
-            ))
+                return_type=normalize_type(match[1]), name=match[2], params=params,
+                is_const=bool(params and re.match(r"^const\b", params[0].type)),
+                source_file=str(hfile.relative_to(lvgl_src)), deprecated=match[2] in deprecated,
+                guards=guards[bisect.bisect_right(offsets, match.start()) - 1],
+                attributes=tuple(re.findall(r"\bLV_ATTRIBUTE_\w+\b", match[0]))))
     return funcs
 
 
 # ---------------------------------------------------------------------------
 # Step 2: Scan existing wrappers for already-referenced C functions
 # ---------------------------------------------------------------------------
-def scan_wrapped_functions(lv_wrapper: Path) -> set[str]:
-    """Find all lv_*( references in existing .hpp files (excluding .gen.hpp)."""
+def scan_wrapped_functions(lv_wrapper: Path, include_generated: bool = False) -> set[str]:
+    """Find C calls in wrapper code, excluding generated headers unless requested."""
     wrapped = set()
-    ref_re = re.compile(r"\blv_[a-z][a-z0-9_]*(?=\s*\()")
+    ref_re = re.compile(r"\blv_[a-z0-9][a-z0-9_]*(?=\s*\()")
     for hpp in lv_wrapper.rglob("*.hpp"):
-        if hpp.name.endswith(".gen.hpp"):
+        if hpp.name.endswith(".gen.hpp") and not include_generated:
             continue
         text = hpp.read_text(errors="replace")
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.DOTALL)
         wrapped.update(ref_re.findall(text))
     return wrapped
 
@@ -436,6 +466,8 @@ def classify_method(func: CFunction, prefix: str, class_name: str,
         is_const=func.is_const or (is_getter and not owns_self),
         class_name=class_name,
         is_mixin=is_mixin,
+        guards=func.guards,
+        attributes=func.attributes,
     )
 
 
@@ -464,19 +496,20 @@ def gen_method_code(m: GeneratedMethod) -> str:
     call = f"{m.c_func}({args})"
 
     const = " const" if m.is_const else ""
+    attribute = (" ".join(m.attributes) + " ") if m.attributes else ""
 
     if m.return_type != "void":
         # Non-void return — mark getters as [[nodiscard]]
         nodiscard = "[[nodiscard]] " if m.is_getter else ""
         return (
-            f"{nodiscard}{m.return_type} {m.cpp_name}({param_decls}){const} noexcept {{\n"
+            f"{attribute}{nodiscard}{m.return_type} {m.cpp_name}({param_decls}){const} noexcept {{\n"
             f"    return {call};\n"
             f"}}\n"
         )
     elif m.is_const:
         # Void const method (e.g., get_letter_pos — output via pointer param)
         return (
-            f"void {m.cpp_name}({param_decls}){const} noexcept {{\n"
+            f"{attribute}void {m.cpp_name}({param_decls}){const} noexcept {{\n"
             f"    {call};\n"
             f"}}\n"
         )
@@ -489,11 +522,45 @@ def gen_method_code(m: GeneratedMethod) -> str:
             ret_type = f"{m.class_name}&"
             ret_expr = "*this"
         return (
-            f"{ret_type} {m.cpp_name}({param_decls}) noexcept {{\n"
+            f"{attribute}{ret_type} {m.cpp_name}({param_decls}) noexcept {{\n"
             f"    {call};\n"
             f"    return {ret_expr};\n"
             f"}}\n"
         )
+
+
+def guarded(code: str, guards: tuple[str, ...]) -> str:
+    if not guards:
+        return code
+    return "#if " + " && ".join(f"({g})" for g in guards) + "\n" + code + "#endif\n"
+
+
+def gen_namespace_content(module: ModuleInfo) -> str:
+    lines = ["// Auto-generated by gen_wrappers.py — do not edit\n#pragma once\n",
+             "#include <lvgl.h>\n", f"namespace {module.namespace} {{\n"]
+    for source, guards in sorted({(f.source_file, f.guards) for f in module.functions}):
+        if source:
+            # Include the declaration even when the LVGL umbrella omits a backend.
+            # Installed/desktop LVGL exposes include/, while ESP-IDF exposes
+            # its source root. Both paths name the same public 9.6 header.
+            include = (f"#if __has_include(<lvgl/{source}>)\n"
+                       f"#include <lvgl/{source}>\n"
+                       "#else\n"
+                       f"#include <include/lvgl/{source}>\n"
+                       "#endif\n")
+            lines.insert(-1, guarded(include, guards))
+    prefix = next(k for k, v in NAMESPACE_MAP.items() if v[0] == module.namespace)
+    for f in sorted(module.functions, key=lambda f: f.name):
+        name = f.name[len(prefix) + 1:]
+        params = ", ".join(p.decl() for p in f.params)
+        args = ", ".join(p.name for p in f.params)
+        call = f"::{f.name}({args})"
+        statement = call if f.return_type == "void" else "return " + call
+        attribute = (" ".join(f.attributes) + " ") if f.attributes else ""
+        code = f"inline {attribute}{f.return_type} {name}({params}) noexcept {{\n    {statement};\n}}\n"
+        lines.append(guarded(code, f.guards))
+    lines.append(f"}} // namespace {module.namespace}\n")
+    return "".join(lines)
 
 
 def gen_file_content(module: ModuleInfo) -> str:
@@ -504,7 +571,7 @@ def gen_file_content(module: ModuleInfo) -> str:
         f"\n",
     ]
     for method in sorted(module.methods, key=lambda m: m.cpp_name):
-        lines.append(gen_method_code(method))
+        lines.append(guarded(gen_method_code(method), method.guards))
         lines.append("\n")
     return "".join(lines)
 
@@ -547,30 +614,11 @@ def should_skip_func(func: CFunction, skip_set: set[str],
     if func.name.startswith("_lv_"):
         return "internal (_lv_)"
 
-    # Function name patterns
-    for pattern in _SKIP_FUNC_PATTERNS:
-        if pattern in func.name:
-            return f"matches pattern '{pattern}'"
-
-    # Create functions (factories) — handled separately
+    # Factories need an ownership-aware wrapper, not a method on an instance.
     if func.name.endswith("_create"):
-        return "factory (_create)"
-
-    # Variadic functions
+        return "factory (_create): needs an ownership-aware wrapper"
     if any(p.type == "..." for p in func.params):
-        return "variadic"
-
-    # Functions using internal/conditional types
-    all_types = [func.return_type] + [p.type for p in func.params]
-    for t in all_types:
-        for skip_type in _SKIP_TYPES:
-            if skip_type in t:
-                return f"uses internal type '{skip_type}'"
-
-    # Functions with array parameters (e.g., "const int32_t col_dsc[]")
-    for p in func.params:
-        if "[" in p.type or "[" in p.name:
-            return "array parameter"
+        return "variadic: needs a forwarding wrapper"
 
     # Functions with no parameters (global utils, not methods)
     if not func.params:
@@ -587,6 +635,7 @@ def should_skip_func(func: CFunction, skip_set: set[str],
         return f"first param '{first}' not expected self type"
 
     return None
+
 
 
 def _expected_self_types(prefix: str) -> list[str]:
@@ -700,9 +749,44 @@ def run(args: argparse.Namespace) -> int:
     skipped_funcs: list[tuple[str, str]] = []
 
     for func in all_funcs:
+        namespace_prefix = next((p for p in sorted(NAMESPACE_MAP, key=len, reverse=True)
+                                 if func.name.startswith(p + "_")), None)
+        if namespace_prefix:
+            namespace, path = NAMESPACE_MAP[namespace_prefix]
+            if args.module and args.module.lower() != namespace.split("::")[-1]:
+                continue
+            key = namespace
+            mod = modules.setdefault(key, ModuleInfo(namespace, path, False, namespace=namespace))
+            mod.total_c_funcs += 1
+            reason = None
+            if func.name in wrapped:
+                mod.already_wrapped += 1
+                reason = "already wrapped"
+            elif func.deprecated:
+                reason = "deprecated"
+            elif any(p.type == "..." for p in func.params):
+                reason = "variadic: needs a forwarding wrapper"
+            elif func.name in skip_set:
+                reason = "in skip list"
+            if reason:
+                if reason != "already wrapped":
+                    mod.skipped += 1
+                skipped_funcs.append((func.name, reason))
+            else:
+                mod.functions.append(func)
+            continue
         prefix = find_prefix(func.name)
         if prefix is None:
-            skipped_funcs.append((func.name, "no matching prefix"))
+            if args.module:
+                continue
+            mod = modules.setdefault("unmapped", ModuleInfo("Unmapped families", "", False))
+            mod.total_c_funcs += 1
+            reason = "already wrapped" if func.name in wrapped else "no configured family"
+            if reason == "already wrapped":
+                mod.already_wrapped += 1
+            else:
+                mod.skipped += 1
+            skipped_funcs.append((func.name, reason))
             continue
 
         class_name, hpp_path, is_mixin = PREFIX_MAP[prefix]
@@ -753,17 +837,20 @@ def run(args: argparse.Namespace) -> int:
 
     # --- Report mode ---
     if args.report:
-        print(f"\n{'CLASS':<25} {'TOTAL':>6} {'WRAPPED':>8} {'GEN':>5} {'SKIP':>6}")
-        print(f"{'-----':<25} {'-----':>6} {'-------':>8} {'---':>5} {'----':>6}")
+        generated_refs = scan_wrapped_functions(LV_WRAPPER, include_generated=True) - wrapped
+        print(f"\n{'CLASS':<25} {'TOTAL':>6} {'MANUAL':>7} {'GENERATED':>9} {'NEW':>5} {'SKIP':>6}")
+        totals = [0] * 5
         for key in sorted(modules):
             mod = modules[key]
-            print(f"{mod.class_name:<25} {mod.total_c_funcs:>6} "
-                  f"{mod.already_wrapped:>8} {len(mod.methods):>5} {mod.skipped:>6}")
-        total_funcs = sum(m.total_c_funcs for m in modules.values())
-        total_wrapped = sum(m.already_wrapped for m in modules.values())
-        total_gen = sum(len(m.methods) for m in modules.values())
-        total_skip = sum(m.skipped for m in modules.values())
-        print(f"{'TOTAL':<25} {total_funcs:>6} {total_wrapped:>8} {total_gen:>5} {total_skip:>6}")
+            candidates = [m.c_func for m in mod.methods] + [f.name for f in mod.functions]
+            generated = sum(name in generated_refs for name in candidates)
+            row = [mod.total_c_funcs, mod.already_wrapped, generated, len(candidates) - generated, mod.skipped]
+            totals = [a + b for a, b in zip(totals, row)]
+            print(f"{mod.class_name:<25} {row[0]:>6} {row[1]:>7} {row[2]:>9} {row[3]:>5} {row[4]:>6}")
+        print(f"{'TOTAL':<25} {totals[0]:>6} {totals[1]:>7} {totals[2]:>9} {totals[3]:>5} {totals[4]:>6}")
+        print("MANUAL/GENERATED are existing wrapper references; NEW are generation candidates.")
+        print("SKIP entries are not covered; --list-skipped gives every reason.")
+        print("Unmapped families are included above, not silently omitted.")
         return 0
 
     # --- List skipped mode ---
@@ -777,24 +864,27 @@ def run(args: argparse.Namespace) -> int:
     generated_count = 0
     for key in sorted(modules):
         mod = modules[key]
-        out_path = LV_WRAPPER / gen_hpp_path(mod.hpp_path, mod.class_name, mod.is_mixin)
+        if not mod.hpp_path:
+            continue
+        relative = Path(mod.hpp_path) if mod.namespace else gen_hpp_path(mod.hpp_path, mod.class_name, mod.is_mixin)
+        out_path = args.output_dir / relative
         # A file that wraps nothing any more (everything it wrapped is now
         # deprecated, for instance) is emptied, as its class still includes it.
-        if not mod.methods and not out_path.exists():
+        if not mod.methods and not mod.functions and not out_path.exists():
             continue
-        content = gen_file_content(mod)
+        content = gen_namespace_content(mod) if mod.namespace else gen_file_content(mod)
 
         if args.dry_run:
             print(f"\n{'='*60}")
             print(f"Would write: {out_path}")
-            print(f"  {len(mod.methods)} methods for {mod.class_name}")
+            print(f"  {len(mod.methods) + len(mod.functions)} wrappers for {mod.class_name}")
             print(f"{'='*60}")
             print(content)
         else:
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_text(content)
-            print(f"Generated {out_path.relative_to(LV_WRAPPER)} "
-                  f"({len(mod.methods)} methods)")
+            print(f"Generated {out_path.relative_to(args.output_dir)} "
+                  f"({len(mod.methods) + len(mod.functions)} wrappers)")
             generated_count += 1
 
     if not args.dry_run:
@@ -806,7 +896,9 @@ def main():
     parser = argparse.ArgumentParser(
         description="Generate C++ wrapper methods for LVGL C functions")
     parser.add_argument("--lvgl-src", type=Path, default=LVGL_SRC,
-                        help="Path to LVGL's public headers (default: sibling lvgl/include/lvgl)")
+                        help="LVGL public headers (auto-detects LVGL_DIR, a sibling, or third_party/lvgl)")
+    parser.add_argument("--output-dir", type=Path, default=LV_WRAPPER,
+                        help="Generated header destination (default: include/lv)")
     parser.add_argument("--dry-run", action="store_true",
                         help="Show what would be generated without writing files")
     parser.add_argument("--report", action="store_true",

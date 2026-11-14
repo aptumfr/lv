@@ -76,6 +76,13 @@ Anim& set_custom_exec_cb(lv_anim_custom_exec_cb_t exec_cb) noexcept {
     return *this;
 }
 
+#if (LV_USE_EXT_DATA)
+Anim& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_anim_set_external_data(&m_anim, data, free_cb);
+    return *this;
+}
+#endif
+
 Anim& set_get_value_cb(lv_anim_get_value_cb_t get_value_cb) noexcept {
     lv_anim_set_get_value_cb(&m_anim, get_value_cb);
     return *this;

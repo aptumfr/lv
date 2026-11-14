@@ -20,60 +20,92 @@ Derived& add_screen_load_event(lv_event_code_t trigger, lv_obj_t * screen, lv_sc
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_OBSERVER)
 lv_subject_increment_dsc_t* add_subject_increment_event(lv_subject_t * subject, lv_event_code_t trigger, int32_t step) noexcept {
     return lv_obj_add_subject_increment_event(obj(), subject, trigger, step);
 }
+#endif
 
+#if (LV_USE_OBSERVER) && (LV_USE_FLOAT)
 Derived& add_subject_set_float_event(lv_subject_t * subject, lv_event_code_t trigger, float value) noexcept {
     lv_obj_add_subject_set_float_event(obj(), subject, trigger, value);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 Derived& add_subject_set_int_event(lv_subject_t * subject, lv_event_code_t trigger, int32_t value) noexcept {
     lv_obj_add_subject_set_int_event(obj(), subject, trigger, value);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 Derived& add_subject_set_string_event(lv_subject_t * subject, lv_event_code_t trigger, const char * value) noexcept {
     lv_obj_add_subject_set_string_event(obj(), subject, trigger, value);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 Derived& add_subject_toggle_event(lv_subject_t * subject, lv_event_code_t trigger) noexcept {
     lv_obj_add_subject_toggle_event(obj(), subject, trigger);
     return *static_cast<Derived*>(this);
 }
+#endif
 
 [[nodiscard]] bool area_is_visible(lv_area_t * area) const noexcept {
     return lv_obj_area_is_visible(obj(), area);
 }
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_bool(lv_subject_t * subject, lv_obj_set_bool_t set_bool_cb) noexcept {
     return lv_obj_bind_bool(obj(), subject, set_bool_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_color(lv_subject_t * subject, lv_obj_set_color_t set_color_cb) noexcept {
     return lv_obj_bind_color(obj(), subject, set_color_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER) && (LV_USE_FLOAT)
 lv_observer_t* bind_float(lv_subject_t * subject, lv_obj_set_float_t set_float_cb) noexcept {
     return lv_obj_bind_float(obj(), subject, set_float_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_int(lv_subject_t * subject, lv_obj_set_int_t set_int_cb) noexcept {
     return lv_obj_bind_int(obj(), subject, set_int_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_pointer(lv_subject_t * subject, lv_obj_set_pointer_t set_pointer_cb) noexcept {
     return lv_obj_bind_pointer(obj(), subject, set_pointer_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_string(lv_subject_t * subject, lv_obj_set_string_t set_string_cb) noexcept {
     return lv_obj_bind_string(obj(), subject, set_string_cb);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_style(const lv_style_t * style, lv_style_selector_t selector, lv_subject_t * subject, int32_t ref_value) noexcept {
     return lv_obj_bind_style(obj(), style, selector, subject, ref_value);
+}
+#endif
+
+int32_t calc_dynamic_height(lv_style_prop_t prop) noexcept {
+    return lv_obj_calc_dynamic_height(obj(), prop);
+}
+
+int32_t calc_dynamic_width(lv_style_prop_t prop) noexcept {
+    return lv_obj_calc_dynamic_width(obj(), prop);
 }
 
 [[nodiscard]] lv_text_align_t calculate_style_text_align(lv_part_t part, const char * txt) const noexcept {
@@ -105,6 +137,13 @@ Derived& fade_out(uint32_t time, uint32_t delay) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_OBJ_ID)
+Derived& free_id() noexcept {
+    lv_obj_free_id(obj());
+    return *static_cast<Derived*>(this);
+}
+#endif
+
 void get_click_area(lv_area_t * area) const noexcept {
     lv_obj_get_click_area(obj(), area);
 }
@@ -117,9 +156,23 @@ void get_content_coords(lv_area_t * area) const noexcept {
     return lv_obj_get_group(obj());
 }
 
+#if (LV_USE_OBJ_ID)
 [[nodiscard]] void* get_id() const noexcept {
     return lv_obj_get_id(obj());
 }
+#endif
+
+#if (LV_USE_OBJ_NAME)
+void get_name_resolved(char buf[], size_t buf_size) const noexcept {
+    lv_obj_get_name_resolved(obj(), buf, buf_size);
+}
+#endif
+
+#if (LV_USE_OBJ_PROPERTY)
+[[nodiscard]] lv_property_t get_property(lv_prop_id_t id) const noexcept {
+    return lv_obj_get_property(obj(), id);
+}
+#endif
 
 [[nodiscard]] int32_t get_scroll_bottom() const noexcept {
     return lv_obj_get_scroll_bottom(obj());
@@ -193,8 +246,17 @@ void get_transformed_area(lv_area_t * area, lv_obj_point_transform_flag_t flags)
     return lv_obj_get_y_aligned(obj());
 }
 
+[[nodiscard]] bool has_style_prop(lv_style_selector_t selector, lv_style_prop_t prop) const noexcept {
+    return lv_obj_has_style_prop(obj(), selector, prop);
+}
+
 bool hit_test(const lv_point_t * point) noexcept {
     return lv_obj_hit_test(obj(), point);
+}
+
+Derived& init_draw_blur_dsc(lv_part_t part, lv_draw_blur_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_blur_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
 }
 
 [[nodiscard]] lv_result_t invalidate_area(const lv_area_t * area) const noexcept {
@@ -385,6 +447,26 @@ bool hit_test(const lv_point_t * point) noexcept {
     return lv_obj_is_width_min(obj());
 }
 
+Derived& mark_layout_as_dirty() noexcept {
+    lv_obj_mark_layout_as_dirty(obj());
+    return *static_cast<Derived*>(this);
+}
+
+Derived& move_children_by(int32_t x_diff, int32_t y_diff, bool ignore_floating) noexcept {
+    lv_obj_move_children_by(obj(), x_diff, y_diff, ignore_floating);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& move_to(int32_t x, int32_t y) noexcept {
+    lv_obj_move_to(obj(), x, y);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& null_on_delete() noexcept {
+    lv_obj_null_on_delete(obj());
+    return *static_cast<Derived*>(this);
+}
+
 [[nodiscard]] bool obj_is_focused() const noexcept {
     return lv_obj_is_focused(obj());
 }
@@ -393,14 +475,44 @@ bool hit_test(const lv_point_t * point) noexcept {
     return lv_obj_is_pressed(obj());
 }
 
+#if (LV_USE_OBJ_PROPERTY)
+[[nodiscard]] lv_prop_id_t property_get_id(const char * name) const noexcept {
+    return lv_obj_property_get_id(obj(), name);
+}
+#endif
+
 Derived& readjust_scroll(lv_anim_enable_t anim_en) noexcept {
     lv_obj_readjust_scroll(obj(), anim_en);
     return *static_cast<Derived*>(this);
 }
 
+Derived& refr_pos() noexcept {
+    lv_obj_refr_pos(obj());
+    return *static_cast<Derived*>(this);
+}
+
+bool refr_size() noexcept {
+    return lv_obj_refr_size(obj());
+}
+
+bool refresh_self_size() noexcept {
+    return lv_obj_refresh_self_size(obj());
+}
+
+Derived& refresh_style(lv_part_t part, lv_style_prop_t prop) noexcept {
+    lv_obj_refresh_style(obj(), part, prop);
+    return *static_cast<Derived*>(this);
+}
+
+#if (LV_USE_OBSERVER)
 Derived& remove_from_subject(lv_subject_t * subject) noexcept {
     lv_obj_remove_from_subject(obj(), subject);
     return *static_cast<Derived*>(this);
+}
+#endif
+
+bool remove_local_style_prop(lv_style_prop_t prop, lv_style_selector_t selector) noexcept {
+    return lv_obj_remove_local_style_prop(obj(), prop, selector);
 }
 
 bool replace_style(const lv_style_t * old_style, const lv_style_t * new_style, lv_style_selector_t selector) noexcept {
@@ -424,6 +536,11 @@ Derived& scroll_to_view(lv_anim_enable_t anim_en) noexcept {
 
 Derived& scroll_to_view_recursive(lv_anim_enable_t anim_en) noexcept {
     lv_obj_scroll_to_view_recursive(obj(), anim_en);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& scrollbar_invalidate() noexcept {
+    lv_obj_scrollbar_invalidate(obj());
     return *static_cast<Derived*>(this);
 }
 
@@ -477,6 +594,13 @@ Derived& set_ext_draw_size(int32_t size) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_EXT_DATA)
+Derived& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_obj_set_external_data(obj(), data, free_cb);
+    return *static_cast<Derived*>(this);
+}
+#endif
+
 Derived& set_flex_in_new_track(bool en) noexcept {
     lv_obj_set_flex_in_new_track(obj(), en);
     return *static_cast<Derived*>(this);
@@ -507,20 +631,24 @@ Derived& set_hovered(bool en) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_OBJ_ID)
 Derived& set_id(void * id) noexcept {
     lv_obj_set_id(obj(), id);
     return *static_cast<Derived*>(this);
 }
+#endif
 
 Derived& set_ignore_layout(bool en) noexcept {
     lv_obj_set_ignore_layout(obj(), en);
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_OBJ_NAME)
 Derived& set_name_static(const char * name) noexcept {
     lv_obj_set_name_static(obj(), name);
     return *static_cast<Derived*>(this);
 }
+#endif
 
 Derived& set_overflow_visible(bool en) noexcept {
     lv_obj_set_overflow_visible(obj(), en);
@@ -536,6 +664,18 @@ Derived& set_pressed(bool en) noexcept {
     lv_obj_set_pressed(obj(), en);
     return *static_cast<Derived*>(this);
 }
+
+#if (LV_USE_OBJ_PROPERTY)
+lv_result_t set_properties(const lv_property_t * value, uint32_t count) noexcept {
+    return lv_obj_set_properties(obj(), value, count);
+}
+#endif
+
+#if (LV_USE_OBJ_PROPERTY)
+lv_result_t set_property(const lv_property_t * value) noexcept {
+    return lv_obj_set_property(obj(), value);
+}
+#endif
 
 Derived& set_scroll_chain(bool en) noexcept {
     lv_obj_set_scroll_chain(obj(), en);
@@ -622,20 +762,26 @@ Derived& set_state_user_4(bool en) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_OBSERVER)
 Derived& set_subject_increment_event_max_value(lv_subject_increment_dsc_t * dsc, int32_t max_value) noexcept {
     lv_obj_set_subject_increment_event_max_value(obj(), dsc, max_value);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 Derived& set_subject_increment_event_min_value(lv_subject_increment_dsc_t * dsc, int32_t min_value) noexcept {
     lv_obj_set_subject_increment_event_min_value(obj(), dsc, min_value);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_OBSERVER)
 Derived& set_subject_increment_event_rollover(lv_subject_increment_dsc_t * dsc, bool rollover) noexcept {
     lv_obj_set_subject_increment_event_rollover(obj(), dsc, rollover);
     return *static_cast<Derived*>(this);
 }
+#endif
 
 Derived& set_transform(const lv_matrix_t * matrix) noexcept {
     lv_obj_set_transform(obj(), matrix);
@@ -646,12 +792,26 @@ void stop_scroll_anim() const noexcept {
     lv_obj_stop_scroll_anim(obj());
 }
 
+#if (LV_USE_OBJ_ID)
+const char* stringify_id(char * buf, uint32_t len) noexcept {
+    return lv_obj_stringify_id(obj(), buf, len);
+}
+#endif
+
+[[nodiscard]] lv_style_value_t style_apply_color_filter(lv_part_t part, lv_style_value_t v) const noexcept {
+    return lv_obj_style_apply_color_filter(obj(), part, v);
+}
+
 [[nodiscard]] lv_color32_t style_apply_recolor(lv_part_t part, lv_color32_t color) const noexcept {
     return lv_obj_style_apply_recolor(obj(), part, color);
 }
 
 void transform_point(lv_point_t * p, lv_obj_point_transform_flag_t flags) const noexcept {
     lv_obj_transform_point(obj(), p, flags);
+}
+
+void transform_point_array(lv_point_t points[], size_t count, lv_obj_point_transform_flag_t flags) const noexcept {
+    lv_obj_transform_point_array(obj(), points, count, flags);
 }
 
 Derived& tree_walk(lv_obj_tree_walk_cb_t cb, void * user_data) noexcept {

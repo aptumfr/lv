@@ -23,6 +23,13 @@ Group& set_edge_cb(lv_group_edge_cb_t edge_cb) noexcept {
     return *this;
 }
 
+#if (LV_USE_EXT_DATA)
+Group& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_group_set_external_data(m_group, data, free_cb);
+    return *this;
+}
+#endif
+
 Group& set_focus_cb(lv_group_focus_cb_t focus_cb) noexcept {
     lv_group_set_focus_cb(m_group, focus_cb);
     return *this;

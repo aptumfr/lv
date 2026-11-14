@@ -257,84 +257,120 @@ bool enabled(const lv_style_t * style, lv_style_selector_t selector) noexcept {
     return lv_obj_get_style_enabled(obj(), style, selector);
 }
 
+#if (LV_USE_FLEX)
 [[nodiscard]] uint8_t flex_grow(lv_part_t part) const noexcept {
     return lv_obj_get_style_flex_grow(obj(), part);
 }
+#endif
 
+#if (LV_USE_FLEX)
 Derived& flex_grow(uint8_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_flex_grow(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] int32_t grid_cell_column_pos(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_column_pos(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_column_pos(int32_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_column_pos(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] int32_t grid_cell_column_span(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_column_span(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_column_span(int32_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_column_span(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] int32_t grid_cell_row_pos(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_row_pos(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_row_pos(int32_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_row_pos(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] int32_t grid_cell_row_span(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_row_span(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_row_span(int32_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_row_span(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] lv_grid_align_t grid_cell_x_align(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_x_align(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_x_align(lv_grid_align_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_x_align(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] lv_grid_align_t grid_cell_y_align(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_cell_y_align(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 Derived& grid_cell_y_align(lv_grid_align_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_grid_cell_y_align(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] lv_grid_align_t grid_column_align(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_column_align(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] const int32_t* grid_column_dsc_array(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_column_dsc_array(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] lv_grid_align_t grid_row_align(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_row_align(obj(), part);
 }
+#endif
 
+#if (LV_USE_GRID)
 [[nodiscard]] const int32_t* grid_row_dsc_array(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_row_dsc_array(obj(), part);
 }
+#endif
 
 [[nodiscard]] const lv_image_colorkey_t* image_colorkey(lv_part_t part) const noexcept {
     return lv_obj_get_style_image_colorkey(obj(), part);
@@ -426,6 +462,16 @@ Derived& pad_ver(int32_t value, lv_style_selector_t selector) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+[[nodiscard]] lv_style_value_t prop(lv_part_t part, lv_style_prop_t prop) const noexcept {
+    return lv_obj_get_style_prop(obj(), part, prop);
+}
+
+#if (LV_USE_OBJ_PROPERTY)
+lv_property_t property(lv_prop_id_t id, lv_part_t part) noexcept {
+    return lv_obj_get_style_property(obj(), id, part);
+}
+#endif
+
 [[nodiscard]] int32_t radial_offset(lv_part_t part) const noexcept {
     return lv_obj_get_style_radial_offset(obj(), part);
 }
@@ -495,14 +541,18 @@ Derived& style_align(lv_align_t value, lv_style_selector_t selector) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+#if (LV_USE_FLEX)
 [[nodiscard]] lv_flex_flow_t style_flex_flow(lv_part_t part) const noexcept {
     return lv_obj_get_style_flex_flow(obj(), part);
 }
+#endif
 
+#if (LV_USE_FLEX)
 Derived& style_flex_flow(lv_flex_flow_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_flex_flow(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
+#endif
 
 [[nodiscard]] uint16_t style_layout(lv_part_t part) const noexcept {
     return lv_obj_get_style_layout(obj(), part);

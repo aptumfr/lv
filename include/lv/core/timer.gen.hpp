@@ -5,3 +5,10 @@
     return lv_timer_get_next(m_timer);
 }
 
+#if (LV_USE_EXT_DATA)
+Timer& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_timer_set_external_data(m_timer, data, free_cb);
+    return *this;
+}
+#endif
+

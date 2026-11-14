@@ -10,6 +10,27 @@ Indev& clear_ccw() noexcept {
     return *this;
 }
 
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& gesture_init() noexcept {
+    lv_indev_gesture_init(m_indev);
+    return *this;
+}
+#endif
+
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& gesture_recognizers_set_data(lv_indev_data_t * data) noexcept {
+    lv_indev_gesture_recognizers_set_data(m_indev, data);
+    return *this;
+}
+#endif
+
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& gesture_recognizers_update(lv_indev_touch_data_t * touches, uint16_t touch_cnt) noexcept {
+    lv_indev_gesture_recognizers_update(m_indev, touches, touch_cnt);
+    return *this;
+}
+#endif
+
 [[nodiscard]] bool get_ccw() const noexcept {
     return lv_indev_get_ccw(m_indev);
 }
@@ -85,6 +106,11 @@ lv_result_t send_event(lv_event_code_t code, void * param) noexcept {
     return lv_indev_send_event(m_indev, code, param);
 }
 
+Indev& set_button_points(const lv_point_t points[]) noexcept {
+    lv_indev_set_button_points(m_indev, points);
+    return *this;
+}
+
 Indev& set_ccw() noexcept {
     lv_indev_set_ccw(m_indev);
     return *this;
@@ -100,10 +126,38 @@ Indev& set_driver_data(void * driver_data) noexcept {
     return *this;
 }
 
+#if (LV_USE_EXT_DATA)
+Indev& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_indev_set_external_data(m_indev, data, free_cb);
+    return *this;
+}
+#endif
+
 Indev& set_mode(lv_indev_mode_t mode) noexcept {
     lv_indev_set_mode(m_indev, mode);
     return *this;
 }
+
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& set_pinch_down_threshold(float threshold) noexcept {
+    lv_indev_set_pinch_down_threshold(m_indev, threshold);
+    return *this;
+}
+#endif
+
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& set_pinch_up_threshold(float threshold) noexcept {
+    lv_indev_set_pinch_up_threshold(m_indev, threshold);
+    return *this;
+}
+#endif
+
+#if (LV_USE_GESTURE_RECOGNITION)
+Indev& set_rotation_rad_threshold(float threshold) noexcept {
+    lv_indev_set_rotation_rad_threshold(m_indev, threshold);
+    return *this;
+}
+#endif
 
 Indev& stop_processing() noexcept {
     lv_indev_stop_processing(m_indev);

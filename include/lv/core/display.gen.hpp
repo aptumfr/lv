@@ -95,6 +95,12 @@ LV_ATTRIBUTE_FLUSH_READY bool flush_is_last() noexcept {
     return lv_display_get_render_mode(m_display);
 }
 
+#if (LV_USE_OBJ_NAME)
+[[nodiscard]] lv_obj_t* get_screen_by_name(const char * screen_name) const noexcept {
+    return lv_display_get_screen_by_name(m_display, screen_name);
+}
+#endif
+
 [[nodiscard]] lv_obj_t* get_screen_loading() const noexcept {
     return lv_display_get_screen_loading(m_display);
 }
@@ -179,6 +185,13 @@ Display& set_driver_data(void * driver_data) noexcept {
     return *this;
 }
 
+#if (LV_USE_EXT_DATA)
+Display& set_external_data(void * data, void (*free_cb)(void * data)) noexcept {
+    lv_display_set_external_data(m_display, data, free_cb);
+    return *this;
+}
+#endif
+
 Display& set_flush_wait_cb(lv_display_flush_wait_cb_t wait_cb) noexcept {
     lv_display_set_flush_wait_cb(m_display, wait_cb);
     return *this;
@@ -233,8 +246,9 @@ LV_ATTRIBUTE_SYNC_READY bool sync_is_last() noexcept {
     return lv_display_sync_is_last(m_display);
 }
 
-LV_ATTRIBUTE_SYNC_READY void sync_ready() noexcept {
-    return lv_display_sync_ready(m_display);
+LV_ATTRIBUTE_SYNC_READY Display& sync_ready() noexcept {
+    lv_display_sync_ready(m_display);
+    return *this;
 }
 
 Display& trigger_activity() noexcept {

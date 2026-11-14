@@ -14,6 +14,10 @@ Style& merge(const lv_style_t * src) noexcept {
     return *this;
 }
 
+bool remove_prop(lv_style_prop_t prop) noexcept {
+    return lv_style_remove_prop(&m_style, prop);
+}
+
 Style& set_anim(const lv_anim_t * value) noexcept {
     lv_style_set_anim(&m_style, value);
     return *this;
@@ -139,55 +143,75 @@ Style& set_drop_shadow_radius(int32_t value) noexcept {
     return *this;
 }
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_column_pos(int32_t value) noexcept {
     lv_style_set_grid_cell_column_pos(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_column_span(int32_t value) noexcept {
     lv_style_set_grid_cell_column_span(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_row_pos(int32_t value) noexcept {
     lv_style_set_grid_cell_row_pos(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_row_span(int32_t value) noexcept {
     lv_style_set_grid_cell_row_span(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_x_align(lv_grid_align_t value) noexcept {
     lv_style_set_grid_cell_x_align(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_cell_y_align(lv_grid_align_t value) noexcept {
     lv_style_set_grid_cell_y_align(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_column_align(lv_grid_align_t value) noexcept {
     lv_style_set_grid_column_align(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_column_dsc_array(const int32_t * value) noexcept {
     lv_style_set_grid_column_dsc_array(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_row_align(lv_grid_align_t value) noexcept {
     lv_style_set_grid_row_align(&m_style, value);
     return *this;
 }
+#endif
 
+#if (LV_USE_GRID)
 Style& set_grid_row_dsc_array(const int32_t * value) noexcept {
     lv_style_set_grid_row_dsc_array(&m_style, value);
     return *this;
 }
+#endif
 
 Style& set_image_colorkey(const lv_image_colorkey_t * value) noexcept {
     lv_style_set_image_colorkey(&m_style, value);

@@ -64,5 +64,154 @@ class OverloadTests(unittest.TestCase):
         self.assertEqual(len(kept), 2)
 
 
+class PublicApiGenerationTests(unittest.TestCase):
+    def test_public_includes_compile_with_installed_and_esp_idf_layouts(self):
+        import shutil
+        import subprocess
+        from gen_wrappers import ModuleInfo, gen_namespace_content
+        compiler = shutil.which('c++')
+        if not compiler:
+            self.skipTest('A C++ compiler is needed for the include-layout regression')
+        function = CFunction('void', 'lv_draw_probe', [], source_file='draw/lv_draw_probe.h')
+        module = ModuleInfo('lv::draw', 'draw/api.gen.hpp', False,
+                            namespace='lv::draw', functions=[function])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            public = root / 'include' / 'lvgl'
+            (public / 'draw').mkdir(parents=True)
+            (root / 'lvgl.h').write_text('#pragma once\n')
+            (public / 'draw' / 'lv_draw_probe.h').write_text('void lv_draw_probe();\n')
+            (root / 'generated.hpp').write_text(gen_namespace_content(module))
+            source = root / 'probe.cpp'
+            source.write_text('#include "generated.hpp"\nvoid probe() { lv::draw::probe(); }\n')
+            for installed in (False, True):
+                with self.subTest(installed=installed):
+                    args = [compiler, '-std=c++20', '-fsyntax-only', '-I' + str(root)]
+                    if installed:
+                        args += ['-I' + str(root / 'include')]
+                    subprocess.run(args + [str(source)], check=True, capture_output=True)
+
+    def parse(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "lv_test.h").write_text(text)
+            return {f.name: f for f in parse_headers(Path(tmp))}
+
+    def test_callback_parameters_keep_their_names_and_nested_commas(self):
+        from gen_wrappers import ModuleInfo, gen_namespace_content
+        funcs = self.parse('''
+void lv_draw_line_iterate(lv_draw_task_t * t, lv_draw_line_dsc_t * dsc,
+    void (*draw_line_cb)(lv_draw_task_t * t, const lv_draw_line_dsc_t * dsc));
+''')
+        f = funcs['lv_draw_line_iterate']
+        self.assertEqual(len(f.params), 3)
+        self.assertEqual(f.params[2].name, 'draw_line_cb')
+        module = ModuleInfo('lv::draw', 'draw/api.gen.hpp', False, namespace='lv::draw', functions=[f])
+        code = gen_namespace_content(module)
+        self.assertIn('void (*draw_line_cb)(lv_draw_task_t * t, const lv_draw_line_dsc_t * dsc)', code)
+        self.assertIn('::lv_draw_line_iterate(t, dsc, draw_line_cb);', code)
+
+    def test_feature_conditions_survive_elif_and_else(self):
+        from gen_wrappers import gen_file_content, ModuleInfo
+        funcs = self.parse('''
+#ifndef LV_TEST_H
+#define LV_TEST_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if LV_USE_FOO
+void lv_obj_foo(lv_obj_t * obj);
+#elif LV_USE_BAR
+void lv_obj_bar(lv_obj_t * obj);
+#else
+void lv_obj_plain(lv_obj_t * obj);
+#endif
+#ifdef __cplusplus
+}
+#endif
+#endif
+''')
+        self.assertEqual(funcs['lv_obj_foo'].guards, ('LV_USE_FOO',))
+        self.assertEqual(funcs['lv_obj_bar'].guards, ('!((LV_USE_FOO)) && (LV_USE_BAR)',))
+        self.assertEqual(funcs['lv_obj_plain'].guards, ('!((LV_USE_FOO) || (LV_USE_BAR))',))
+        f = funcs['lv_obj_bar']
+        method = classify_method(f, 'lv_obj', 'ObjectMixin', True, 'bar')
+        code = gen_file_content(ModuleInfo('ObjectMixin', 'core/object.hpp', True, methods=[method]))
+        self.assertIn('#if (!((LV_USE_FOO)) && (LV_USE_BAR))', code)
+        self.assertNotIn('LV_TEST_H', code)
+        self.assertIsNone(should_skip_func(funcs['lv_obj_foo'], set(), set()))
+
+    def test_inline_function_body_is_not_mistaken_for_a_declaration(self):
+        funcs = self.parse('''
+static inline int lv_obj_answer(lv_obj_t * obj) { return lv_obj_other(obj); }
+''')
+        self.assertEqual(list(funcs), ['lv_obj_answer'])
+
+    def test_function_attributes_are_retained(self):
+        f = self.parse('LV_ATTRIBUTE_FLUSH_READY bool lv_display_flush_is_last(lv_display_t * display);')['lv_display_flush_is_last']
+        self.assertEqual(f.return_type, 'bool')
+        method = classify_method(f, 'lv_display', 'Display', False, 'flush_is_last')
+        self.assertIn('LV_ATTRIBUTE_FLUSH_READY bool flush_is_last', gen_method_code(method))
+
+    def test_array_parameter_name_stays_inside_its_declaration(self):
+        from gen_wrappers import parse_params
+        p = parse_params('const int32_t columns[], int count')
+        self.assertEqual(p[0].decl(), 'const int32_t columns[]')
+        self.assertEqual(p[1].name, 'count')
+
+    def test_public_custom_class_apis_are_not_excluded(self):
+        from gen_wrappers import load_overrides, DEFAULT_SKIP
+        skip, _ = load_overrides()
+        self.assertNotIn('lv_obj_class_create_obj', skip)
+        self.assertNotIn('lv_obj_class_init_obj', skip)
+        self.assertEqual(DEFAULT_SKIP, {'_lv_'})
+
+    def test_unmapped_families_are_accounted_for_in_report(self):
+        import argparse
+        import contextlib
+        import io
+        from gen_wrappers import run
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'lv_test.h').write_text('int lv_unconfigured_ping(int value);\n')
+            args = argparse.Namespace(lvgl_src=root, module='', report=True, list_skipped=False,
+                                      dry_run=False, output_dir=root / 'out')
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(run(args), 0)
+            self.assertIn('Unmapped families', output.getvalue())
+            self.assertRegex(output.getvalue(), r'TOTAL\s+1\s+0\s+0\s+0\s+1')
+            self.assertFalse((root / 'out').exists())
+
+    def test_explicit_lvgl_directory_is_not_silently_replaced(self):
+        import os
+        from unittest.mock import patch
+        from gen_wrappers import default_lvgl_headers
+        with patch.dict(os.environ, {'LVGL_DIR': '/missing/explicit-lvgl'}):
+            self.assertEqual(default_lvgl_headers(), Path('/missing/explicit-lvgl/include/lvgl'))
+
+    def test_auto_detection_finds_the_embedded_lvgl_tree(self):
+        import os
+        from unittest.mock import patch
+        import gen_wrappers
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lv = root / 'modules' / 'lv'
+            headers = root / 'third_party' / 'lvgl' / 'include' / 'lvgl'
+            headers.mkdir(parents=True)
+            with patch.dict(os.environ, {}, clear=True), patch.object(gen_wrappers, 'ROOT', lv):
+                self.assertEqual(gen_wrappers.default_lvgl_headers(), headers)
+
+    def test_documentation_mentions_do_not_count_as_wrappers(self):
+        from gen_wrappers import scan_wrapped_functions
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'example.hpp').write_text('''
+// lv_obj_missing(obj)
+/* lv_obj_also_missing(obj); */
+void wrapper() { lv_obj_actual(obj); lv_3dtexture_set_src(obj, src); }
+''')
+            self.assertEqual(scan_wrapped_functions(root), {'lv_obj_actual', 'lv_3dtexture_set_src'})
+
+
 if __name__ == "__main__":
     unittest.main()

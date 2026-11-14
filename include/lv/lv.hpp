@@ -47,6 +47,7 @@
 #include "core/version.hpp"
 #include "core/constants.hpp"
 #include "core/object.hpp"
+#include "core/obj_class.gen.hpp" // advanced public class creation/initialization
 #include "core/event.hpp"
 #include "core/style.hpp"
 #include "core/objectref.hpp"

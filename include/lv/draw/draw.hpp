@@ -84,3 +84,6 @@
 
 // Vector graphics (requires LV_USE_VECTOR_GRAPHIC)
 #include "draw_vector.hpp"   // VectorPath, VectorDsc
+
+// Public drawing functions not provided by the descriptor wrappers above.
+#include "api.gen.hpp"

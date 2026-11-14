@@ -98,6 +98,10 @@ public:
         return flip(false, false);
     }
 
+    // The set_* spellings are part of the existing public interface.
+    Texture3D& set_src(lv_3dtexture_id_t id) noexcept { return src(id); }
+    Texture3D& set_flip(bool h_flip, bool v_flip) noexcept { return flip(h_flip, v_flip); }
+
     // ==================== Generated Wrappers ====================
 #include "texture3d.gen.hpp"
 };
