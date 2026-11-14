@@ -550,6 +550,15 @@ struct Dummy {
 }
 #endif
 
+// ============================================================
+// Every member of the mixins compiles, generated ones included:
+// a class template's member is otherwise compiled only once called.
+// ============================================================
+
+template class lv::ObjectMixin<lv::Box>;
+template class lv::EventMixin<lv::Box>;
+template class lv::StyleMixin<lv::Box>;
+
 int main() {
     return 0;
 }

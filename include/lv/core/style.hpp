@@ -1262,10 +1262,6 @@ public:
         return lv_obj_get_style_transform_rotation(obj(), part);
     }
 
-    [[nodiscard]] int32_t get_transform_scale(lv_part_t part = LV_PART_MAIN) const noexcept {
-        return lv_obj_get_style_transform_scale(obj(), part);
-    }
-
     [[nodiscard]] int32_t get_transform_scale_x(lv_part_t part = LV_PART_MAIN) const noexcept {
         return lv_obj_get_style_transform_scale_x(obj(), part);
     }
