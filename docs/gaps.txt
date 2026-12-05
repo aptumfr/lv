@@ -1,1 +1,1 @@
-lv_obj_check_type() doesn't have lv wrapper
+lv_obj_check_type() doesn't have lv wrapper  (resolved: lv::ref(obj).check_type(cls), and is<T>())

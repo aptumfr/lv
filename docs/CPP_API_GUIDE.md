@@ -160,6 +160,9 @@ style.bg_color(lv::rgb(0x000000))
 obj.add_style(style, lv::kPart::main);
 ```
 
+For an `lv_style_t` kept elsewhere (a static, a C struct), use the non-owning
+`lv::style_ref(&s)`, described under [Timers, groups and styles](#timers-groups-and-styles-owners-and-handles).
+
 ### Inline Styles
 
 For one-off styling, use direct style methods on objects:
@@ -294,6 +297,12 @@ The `lv::Event` wrapper provides these zero-cost methods:
 | `e.param()` | `lv_event_get_param(e)` |
 | `e.stop_bubbling()` | `lv_event_stop_bubbling(e)` |
 | `e.stop_processing()` | `lv_event_stop_processing(e)` |
+| `e.key()` | `lv_event_get_key(e)` (a `LV_EVENT_KEY` event) |
+| `e.rotary_diff()` | `lv_event_get_rotary_diff(e)` (a `LV_EVENT_ROTARY` event) |
+| `e.layer()` | `lv_event_get_layer(e)` (draw events) |
+
+Every other public `lv_event_*` function on an event is generated as a method
+of the same name (`e.get_indev()`, `e.get_scroll_anim()`, …).
 
 ### Common Event Shortcuts
 
@@ -358,7 +367,7 @@ fluent setters, and where each one typically comes from.
 | Type                             | Owns?             | Fluent setters?       | Fluent getters? | Where it comes from                                                                          |
 |----------------------------------|-------------------|-----------------------|-----------------|----------------------------------------------------------------------------------------------|
 | `ObjectView`                     | No                | **No** (getters only) | Yes             | Function parameter accepting any widget; `Component::build()` return                         |
-| `ObjectRef`                      | No                | Yes                   | Yes             | `lv::ref(ptr)`, `widget.parent()`, `widget.child(i)`, `Msgbox::add_title()`, `layer_top()` …   |
+| `ObjectRef`                      | No                | Yes                   | Yes             | `lv::obj_create(parent)`, `lv::ref(ptr)`, `widget.parent()`, `widget.child(i)`, `layer_top()` … |
 | `Object`                         | Yes (RAII)        | **No** (getters only) | Yes             | `lv::Object obj(parent)` direct construction — rare, prefer typed widgets below              |
 | `Box` / `Label` / `Button` / …    | No (parent cleans) | Yes                   | Yes             | `Box::create(parent)`, `Box{wrap, existing}`, `Box{}` (deferred init)                          |
 
@@ -420,11 +429,53 @@ lv_obj_t* raw = some_c_api_that_returns_a_pointer();
 lv::ref(raw).bg_color(lv::rgb(0xFF0000)).radius(4);
 ```
 
+**When you want a plain `lv_obj`** (no widget defaults, LVGL's default flags,
+such as a transparent layer or a backdrop): `lv::obj_create(parent)` creates
+one and returns an `ObjectRef` with the full fluent API. It is not owned: LVGL
+deletes it with its parent, or `del()` does. (`lv::Box::create` is not the
+same: it turns scrolling off.)
+
+```cpp
+auto backdrop = lv::obj_create(lv::layer_top())
+    .remove_all_styles()
+    .size(LV_PCT(100), LV_PCT(100))
+    .bg_color(lv::rgb(0x000000))
+    .bg_opa(128);
+```
+
 **When you want RAII for a bare `lv_obj`**: `lv::Object obj(parent)`
 constructs one and deletes it in the destructor. Rarely what you want —
 typed widgets (`lv::Box`, etc.) are usually more appropriate even though
 they don't own by default, because LVGL cleans up via the parent-child
 tree.
+
+### Timers, groups and styles: owners and handles
+
+Timers, focus groups and styles each have an owning class and a non-owning
+handle, as objects have `Object` and `ObjectRef`:
+
+| Owner (deletes / resets when it goes) | Handle (never deletes, unless `del()`) | Get a handle |
+|---|---|---|
+| `lv::Timer` | `lv::TimerRef` | `lv::timer_ref(lv_timer_t*)`, or from a `Timer&` |
+| `lv::Group` | `lv::GroupRef` | `lv::group_ref(lv_group_t*)`, or from a `Group&` |
+| `lv::Style` | `lv::StyleRef` | `lv::style_ref(lv_style_t*)`, or from a `Style&` |
+
+Use the handle for what your code does not own: LVGL's default group, an
+object's group, a timer that deletes itself in its callback, a style kept in a
+static or a C struct. Handles are pointer-sized and copyable; their methods are
+generated from LVGL's headers (`scripts/gen_wrappers.py`), so every public
+timer, group and style function is there.
+
+```cpp
+lv::timer_ref(t).set_repeat_count(1);         // a timer created elsewhere
+lv::group_ref(lv_group_get_default()).add_obj(obj).focus_next();
+
+static lv_style_t ring;                       // storage lv::Style does not manage
+lv::style_ref(&ring).init().outline_width(2).outline_opa(LV_OPA_COVER);
+```
+
+`StyleRef`'s setters are named as `Style`'s (`opa()`, `outline_width()`), and
+`StyleRef::init()` / `reset()` initialise or clear the storage when you ask.
 
 ### Wrapping existing objects
 

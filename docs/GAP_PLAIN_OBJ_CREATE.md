@@ -1,5 +1,8 @@
 # API Gap: No fluent factory for plain `lv_obj_create`
 
+**Resolved:** `lv::obj_create(parent)` was added as suggested below (commit
+8e619b4); see "Picking the right type" in CPP_API_GUIDE.md.
+
 ## Problem
 
 Every typed widget has a `::create(parent)` factory that returns a wrapper

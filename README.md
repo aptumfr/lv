@@ -29,6 +29,7 @@ int main() {
 - **Header-only** - Easy integration, just add to include path
 - **35 widgets wrapped** - Full coverage of LVGL widget set
 - **UI automation ready** - Built-in `name()` for widget identification in testing and debugging
+- **Generated from LVGL** - Wrappers for LVGL's public functions are generated from its headers and committed (`scripts/gen_wrappers.py`), on objects, widgets, events, fonts, and on owning classes and non-owning handles (`TimerRef`, `GroupRef`, `StyleRef`)
 
 ## Example: Counter App
 
@@ -152,7 +153,7 @@ For an older LVGL, use the last lv commit that targets it, tagged
 
 ## Design Philosophy
 
-**C++ is the only UI language** - no DSL, no XML, no code generation, no moc. Just pure C++20.
+**C++ is the only UI language** - no DSL, no XML, no moc, and no code generation in your build. Just pure C++20.
 
 ```cpp
 // Type-safe: compiler verifies method exists and signature matches

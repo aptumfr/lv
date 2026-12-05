@@ -4,7 +4,9 @@
 
 This library provides **zero-cost C++20 abstractions** over LVGL's C API, enabling modern, type-safe, declarative UI development while maintaining full compatibility with LVGL's retained-mode widget system.
 
-The design philosophy is: **C++ is the only UI language** - no DSL, no XML, no code generation, no moc. Just pure C++20 with CMake.
+The design philosophy is: **C++ is the only UI language** - no DSL, no XML, no moc, and no code generation in your build. Just pure C++20 with CMake.
+
+Part of `lv` itself is generated: `scripts/gen_wrappers.py` reads LVGL's public headers and writes the `*.gen.hpp` files, which are committed beside the hand-written headers (a test checks they match the generator). See `scripts/README.md`.
 
 ---
 
@@ -52,9 +54,10 @@ This is **refactor-safe** - renaming a method updates all references via the com
 ### 4. RAII Where Appropriate
 
 - `lv::Object` - Owning wrapper, deletes widget in destructor
-- `lv::ObjectView` - Non-owning view (default for most widgets)
-- `lv::Timer` - RAII timer management
-- `lv::Style` - RAII style management
+- `lv::ObjectView` / `lv::ObjectRef` - Non-owning views (default for most widgets); `lv::obj_create(parent)` makes a plain object as an `ObjectRef`
+- `lv::Timer` - RAII timer management; `lv::TimerRef` the non-owning handle
+- `lv::Group` - RAII focus group; `lv::GroupRef` the non-owning handle
+- `lv::Style` - RAII style management; `lv::StyleRef` the non-owning handle
 - `lv::DrawBuf` - RAII draw buffer for Canvas
 
 Most widgets use non-owning semantics because LVGL's parent-child hierarchy manages lifetime.
@@ -96,10 +99,10 @@ The library avoids heap allocations in the wrapper layer. State management (`lv:
 |------|---------|
 | `object.hpp` | Base `ObjectView`/`Object` classes + global constants (`kState`, `kPart`, `kFlag`, `kDirection`, `kAlign`, etc.) |
 | `event.hpp` | Type-safe event handling with `EventMixin<Derived>` CRTP |
-| `style.hpp` | Style management with `StyleMixin<Derived>` CRTP |
+| `style.hpp` | Style management with `StyleMixin<Derived>` CRTP, `Style` and non-owning `StyleRef` |
 | `color.hpp` | Color utilities (`hex()`, `rgb()`, `colors::` namespace) |
 | `font.hpp` | Font handling, `DynamicFont` for runtime TTF loading |
-| `timer.hpp` | RAII `Timer` wrapper |
+| `timer.hpp` | RAII `Timer` wrapper, non-owning `TimerRef` |
 | `anim.hpp` | Animation system with path callbacks |
 | `anim_timeline.hpp` | RAII `AnimTimeline` for sequencing animations |
 | `screen.hpp` | Screen management, `Navigator` for screen stack |
@@ -108,7 +111,7 @@ The library avoids heap allocations in the wrapper layer. State management (`lv:
 | `string_utils.hpp` | String utilities including `lv::snprintf()` |
 | `image.hpp` | Image handling utilities |
 | `indev.hpp` | Input device wrappers |
-| `focus.hpp` | Focus group (`lv_group_t`) RAII wrapper for keyboard/encoder navigation |
+| `focus.hpp` | Focus group (`lv_group_t`) RAII wrapper for keyboard/encoder navigation, non-owning `GroupRef` |
 | `fs.hpp` | RAII `fs::File` and `fs::Directory` for LVGL filesystem |
 | `snapshot.hpp` | Object-to-image capture (requires `LV_USE_SNAPSHOT`) |
 | `gridnav.hpp` | Arrow-key grid navigation (requires `LV_USE_GRIDNAV`) |
