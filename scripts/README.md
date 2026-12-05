@@ -50,6 +50,11 @@ wrappers preserve the public declaration's feature conditions, including
 because they are low-level. Keep genuinely necessary exceptions in
 `gen_overrides.yaml`, with a specific reason.
 
+The generated headers are committed, so a build needs neither Python nor the
+generator. `check_generated.py <LVGL directory>` (the CMake test
+`lv_generated_up_to_date`, run against the LVGL the build uses) regenerates into
+a temporary folder and fails when a committed header differs from it.
+
 When updating LVGL, generate into a temporary directory first, inspect the
 changes, and compile the resulting headers with the supported configurations.
 The parser handles C declarations, not arbitrary preprocessor macro expansion;
