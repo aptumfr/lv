@@ -83,6 +83,18 @@ inline ObjectRef ref(lv_obj_t* obj) noexcept {
     return ObjectRef(obj);
 }
 
+/// Create a plain LVGL object (lv_obj_create: LVGL's default flags and theme,
+/// no widget defaults) on `parent`, with the full C++ interface.
+/// Not owned: LVGL deletes it with its parent, or del() does.
+inline ObjectRef obj_create(lv_obj_t* parent) noexcept {
+    return ObjectRef(lv_obj_create(parent));
+}
+
+/// Create a plain LVGL object on `parent`; see obj_create(lv_obj_t*).
+inline ObjectRef obj_create(ObjectView parent) noexcept {
+    return obj_create(parent.get());
+}
+
 template<typename T>
 concept redundant_ref_target =
     std::is_base_of_v<ObjectView, std::remove_cvref_t<T>> &&

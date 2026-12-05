@@ -1937,3 +1937,21 @@ TEST_CASE("generated object and event methods: event descriptors, hidden state")
     obj.add_flag(LV_OBJ_FLAG_HIDDEN);
     CHECK(obj.is_hidden());
 }
+
+TEST_CASE("obj_create makes a plain object with LVGL's defaults, owned by its parent") {
+    LvglFixture lv;
+    const uint32_t before = lv::ref(lv.screen()).child_count();
+    {
+        auto obj = lv::obj_create(lv.screen()).size(40, 30);
+        CHECK(obj.get() != nullptr);
+        CHECK(obj.check_type(&lv_obj_class));                // a plain lv_obj, no widget class
+        CHECK(obj.has_flag(LV_OBJ_FLAG_SCROLLABLE));         // LVGL's default kept (lv::Box clears it)
+        CHECK(obj.parent().get() == lv.screen());
+        auto child = lv::obj_create(obj);                    // from an ObjectView too
+        CHECK(child.parent().get() == obj.get());
+        lv.update_layout();
+        CHECK(obj.get_width() == 40);
+    }
+    CHECK(lv::ref(lv.screen()).child_count() == before + 1); // the handle going deleted nothing
+    lv::ref(lv.screen()).child(static_cast<int32_t>(before)).del();
+}
