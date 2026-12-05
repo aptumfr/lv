@@ -136,6 +136,12 @@ public:
         lv_display_flush_ready(m_display);
     }
 
+    /// Redraw the display's invalidated areas now, without waiting for its
+    /// refresh timer (to refresh at a panel's vsync, say).
+    void refresh_now() noexcept {
+        lv_refr_now(m_display);
+    }
+
     /// Delete the display
     void del() noexcept {
         if (m_display) {
