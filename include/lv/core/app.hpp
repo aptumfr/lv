@@ -10,6 +10,8 @@
 #include <lvgl.h>
 #include <cstdint>
 
+#include "init.hpp" // init(), deinit(), is_initialized()
+
 #ifdef __unix__
 #include <unistd.h>
 #endif
@@ -20,28 +22,6 @@
 
 namespace lv {
 
-/**
- * @brief Initialize LVGL
- *
- * Must be called before creating any displays or widgets.
- */
-inline void init() noexcept {
-    lv_init();
-}
-
-/**
- * @brief Deinitialize LVGL
- *
- * Call when shutting down the application.
- */
-inline void deinit() noexcept {
-    lv_deinit();
-}
-
-/// Whether init() ran and deinit() has not since
-[[nodiscard]] inline bool is_initialized() noexcept {
-    return lv_is_initialized();
-}
 
 /**
  * @brief Sleep for milliseconds (platform-independent)
