@@ -209,8 +209,9 @@
  * LVGL logs it, instead of LVGL's default while(1). */
 #define LV_ASSERT_USE_CUSTOM_INCLUDE 1
 #define LV_ASSERT_CUSTOM_INCLUDE    <stdlib.h>
-/* The same include, as LVGL 9.5 and earlier name it. */
+/* The same include, as LVGL 9.5 and earlier name it (9.6 would warn of it). */
 #define LV_ASSERT_HANDLER_INCLUDE   <stdlib.h>
+#define LV_DISABLE_ASSERT_HANDLER_INCLUDE_WARNING 1
 #define LV_ASSERT_HANDLER           abort();
 
 /*==================
