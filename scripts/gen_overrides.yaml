@@ -14,4 +14,11 @@ skip:
   - lv_obj_refr_size
   # For a widget's own code, after the size of its content changes.
   - lv_obj_refresh_self_size
-rename: {}
+  # An event callback that frees an event's user data, registered with
+  # lv_obj_add_event_cb: not something done to an event.
+  - lv_event_free_user_data_cb
+rename:
+  # `delete` is a C++ keyword: the non-owning handles' deletion is del(), as
+  # the owning classes'.
+  lv_timer_delete: del
+  lv_group_delete: del

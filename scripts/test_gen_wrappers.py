@@ -245,5 +245,43 @@ void wrapper() { lv_obj_actual(obj); lv_3dtexture_set_src(obj, src); }
             self.assertEqual(scan_wrapped_functions(root), {'lv_obj_actual', 'lv_3dtexture_set_src'})
 
 
+
+class HandleTests(unittest.TestCase):
+    # A non-owning handle gets the functions its own body does not call, even
+    # those the owning class beside it wraps (Timer::del is not TimerRef's).
+    def test_a_handle_counts_only_its_own_class_body_as_wrapped(self):
+        from gen_wrappers import scan_class_calls
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'timer.hpp').write_text('''
+class Timer {
+    void del() { lv_timer_delete(m_timer); }
+    void inner() { if (x) { lv_timer_pause(m_timer); } }
+};
+class TimerRef {
+    void pause() const { lv_timer_pause(m_timer); }
+#include "timer_ref.gen.hpp"
+};
+''')
+            self.assertEqual(scan_class_calls(root, 'timer.hpp', 'TimerRef'), {'lv_timer_pause'})
+            self.assertEqual(scan_class_calls(root, 'timer.hpp', 'Timer'), {'lv_timer_delete', 'lv_timer_pause'})
+            self.assertEqual(scan_class_calls(root, 'timer.hpp', 'Missing'), set())
+
+    def test_a_mixin_counts_only_its_hierarchy_headers_as_wrapped(self):
+        from gen_wrappers import scan_files_calls
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'core').mkdir()
+            (root / 'core/object.hpp').write_text('void a() { lv_obj_get_x(o); }\n')
+            (root / 'core/component.hpp').write_text('void b() { lv_obj_get_event_count(o); }\n')
+            self.assertEqual(scan_files_calls(root, ['core/object.hpp', 'core/missing.hpp']), {'lv_obj_get_x'})
+
+    def test_handle_methods_return_the_handle(self):
+        function = CFunction("void", "lv_timer_set_repeat_count", [Param("lv_timer_t*", "timer"), Param("int32_t", "n")])
+        code = gen_method_code(classify_method(function, "lv_timer", "TimerRef", False, "set_repeat_count"))
+        self.assertIn("TimerRef& set_repeat_count(int32_t n) noexcept", code)
+        self.assertIn("lv_timer_set_repeat_count(m_timer, n);", code)
+
+
 if __name__ == "__main__":
     unittest.main()

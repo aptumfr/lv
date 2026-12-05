@@ -23,6 +23,17 @@ handling. `--list-skipped` gives individual reasons. The legacy
 `check_api_coverage.sh` command delegates to this same inventory.
 
 Instance operations are generated inside the corresponding class or mixin.
+A function counts as already wrapped when the hand-written code of its target
+calls it: for most classes any `lv` header, for `ObjectMixin` and `StyleMixin`
+only the headers of the classes built on them (`core/object.hpp`,
+`objectref.hpp`, `event.hpp`, `style.hpp`), so a call in a helper or a widget
+does not hide a method every object should have. Timers, groups and styles
+also get their methods on non-owning handles (`TimerRef`, `GroupRef`,
+`StyleRef`, in `REF_TARGETS`), where only the handle's own class body counts:
+an owning class's methods (`Timer::del`) are not the handle's. A handle never
+deletes what it points to unless `del()` is called. `StyleRef`'s property
+setters are named as `lv::Style`'s hand-written ones (`opa()`, not
+`set_opa()`).
 Public drawing functions not covered by handwritten wrappers are emitted in
 `lv::draw`, through `draw/api.gen.hpp`, included by `<lv/draw/draw.hpp>`.
 Public class-descriptor operations are emitted in `lv::obj_class`, through

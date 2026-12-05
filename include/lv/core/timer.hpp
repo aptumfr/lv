@@ -305,6 +305,10 @@ public:
     [[nodiscard]] T* user_data_as() const noexcept {
         return static_cast<T*>(lv_timer_get_user_data(m_timer));
     }
+
+    // ==================== Generated Wrappers ====================
+    // LVGL's timer functions; del() deletes the timer (no ownership changes hands).
+#include "timer_ref.gen.hpp"
 };
 
 /// Get a non-owning, copyable timer handle

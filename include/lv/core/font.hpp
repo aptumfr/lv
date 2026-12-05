@@ -36,6 +36,9 @@ public:
     [[nodiscard]] bool glyph_dsc(lv_font_glyph_dsc_t& glyph, uint32_t letter, uint32_t next = 0) const noexcept {
         return lv_font_get_glyph_dsc(m_font, &glyph, letter, next);
     }
+
+    // ==================== Generated Wrappers ====================
+#include "font.gen.hpp"
 };
 
 /**

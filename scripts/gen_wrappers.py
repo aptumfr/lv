@@ -98,6 +98,30 @@ PREFIX_MAP: dict[str, tuple[str, str, bool]] = {
     "lv_style":         ("Style",         "core/style.hpp",            False),
     "lv_indev":         ("Indev",         "core/indev.hpp",            False),
     "lv_subject":       ("State",         "core/state.hpp",            False),
+    "lv_event":         ("Event",         "core/event.hpp",            False),
+    "lv_font":          ("Font",          "core/font.hpp",             False),
+}
+
+# Non-owning handles that get a family's methods too, beside its owning class
+# (which keeps its own lifetime rules): prefix -> (class, header, generated
+# file, self expression). A function is wrapped for one of them only when its
+# own class body calls it, as the owning class's methods are not its methods.
+REF_TARGETS: dict[str, tuple[str, str, str, str]] = {
+    "lv_timer": ("TimerRef", "core/timer.hpp", "core/timer_ref.gen.hpp", "m_timer"),
+    "lv_group": ("GroupRef", "core/focus.hpp", "core/group_ref.gen.hpp", "m_group"),
+    "lv_style": ("StyleRef", "core/style.hpp", "core/style_ref.gen.hpp", "m_style"),
+}
+
+# Classes holding a pointer to const: functions that change what they point to
+# are not their methods.
+CONST_SELF = {"Font"}
+
+# The headers whose calls count as wrapping a mixin's functions: the mixin's
+# own and those of the classes built on it (a call elsewhere, in a helper or a
+# widget, does not make the function a method every object has).
+MIXIN_SCOPE: dict[str, list[str]] = {
+    "ObjectMixin": ["core/object.hpp", "core/objectref.hpp", "core/event.hpp", "core/style.hpp"],
+    "StyleMixin": ["core/object.hpp", "core/objectref.hpp", "core/event.hpp", "core/style.hpp"],
 }
 
 # Public APIs that are functions rather than methods. In particular, a class
@@ -121,6 +145,11 @@ SELF_EXPR: dict[str, str] = {
     "Timer":         "m_timer",
     "Indev":         "m_indev",
     "State":         "&m_subject",
+    "Event":         "m_event",
+    "Font":          "m_font",
+    "TimerRef":      "m_timer",
+    "GroupRef":      "m_group",
+    "StyleRef":      "m_style",
 }
 
 # C++ reserved keywords that can't be used as method names
@@ -394,6 +423,40 @@ def scan_wrapped_functions(lv_wrapper: Path, include_generated: bool = False) ->
     return wrapped
 
 
+def calls_in(text: str) -> set[str]:
+    """The lv_ C calls in `text`, comments skipped."""
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.DOTALL)
+    return set(re.findall(r"\blv_[a-z0-9][a-z0-9_]*(?=\s*\()", text))
+
+
+def class_body(text: str, class_name: str) -> str:
+    """The body of `class class_name {...}` (or struct) in text, '' if none."""
+    m = re.search(rf"\b(?:class|struct)\s+{re.escape(class_name)}\b[^;{{]*\{{", text)
+    if not m:
+        return ""
+    depth, i = 1, m.end()
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    return text[m.end():i - 1]
+
+
+def scan_class_calls(lv_wrapper: Path, hpp_path: str, class_name: str) -> set[str]:
+    """C calls a hand-written class body makes (its generated include excluded)."""
+    path = lv_wrapper / hpp_path
+    return calls_in(class_body(path.read_text(errors="replace"), class_name)) if path.exists() else set()
+
+
+def scan_files_calls(lv_wrapper: Path, hpp_paths: list[str]) -> set[str]:
+    """C calls the hand-written headers `hpp_paths` make."""
+    found = set()
+    for hpp in hpp_paths:
+        path = lv_wrapper / hpp
+        if path.exists():
+            found |= calls_in(path.read_text(errors="replace"))
+    return found
+
+
 def scan_cpp_method_names(lv_wrapper: Path, hpp_path: str) -> set[str]:
     """Scan a specific .hpp file for C++ method names (hand-written).
 
@@ -660,6 +723,8 @@ def _expected_self_types(prefix: str) -> list[str]:
         "lv_style": ["lv_style_t"],
         "lv_indev": ["lv_indev_t"],
         "lv_subject": ["lv_subject_t"],
+        "lv_event": ["lv_event_t"],
+        "lv_font": ["lv_font_t"],
     }
     # Widgets all use lv_obj_t
     if prefix not in type_map:
@@ -699,7 +764,8 @@ def _resolve_mixin_conflicts(modules: dict[str, ModuleInfo],
         for sib_key, sib_mod in modules.items():
             if sib_key == key:
                 continue
-            if sib_mod.hpp_path in _MIXIN_SIBLINGS.get(mod.class_name, []):
+            # Only mixins widgets also inherit can collide (not Event, say).
+            if sib_mod.is_mixin and sib_mod.hpp_path in _MIXIN_SIBLINGS.get(mod.class_name, []):
                 for m in sib_mod.methods:
                     sibling_names.add(m.cpp_name)
 
@@ -815,7 +881,11 @@ def run(args: argparse.Namespace) -> int:
         mod.total_c_funcs += 1
 
         # Check if should skip
-        reason = should_skip_func(func, skip_set, wrapped)
+        family_wrapped = (scan_files_calls(LV_WRAPPER, MIXIN_SCOPE[class_name])
+                          if class_name in MIXIN_SCOPE else wrapped)
+        reason = should_skip_func(func, skip_set, family_wrapped)
+        if not reason and class_name in CONST_SELF and not func.params[0].type.strip().startswith("const"):
+            reason = f"changes the {class_name.lower()}: {class_name} holds a pointer to const"
         if reason:
             if reason == "already wrapped":
                 mod.already_wrapped += 1
@@ -834,6 +904,34 @@ def run(args: argparse.Namespace) -> int:
         # Classify and add
         method = classify_method(func, prefix, class_name, is_mixin, name)
         mod.methods.append(method)
+
+    # The same families' methods on their non-owning handles.
+    for func in all_funcs:
+        prefix = find_prefix(func.name)
+        if prefix not in REF_TARGETS:
+            continue
+        class_name, hpp_path, _gen, _self = REF_TARGETS[prefix]
+        if args.module and class_name.lower() != args.module.lower():
+            continue
+        key = f"{class_name}:{hpp_path}"
+        mod = modules.setdefault(key, ModuleInfo(class_name=class_name, hpp_path=hpp_path, is_mixin=False))
+        mod.total_c_funcs += 1
+        reason = should_skip_func(func, skip_set, scan_class_calls(LV_WRAPPER, hpp_path, class_name))
+        name = None if reason else cpp_method_name(func.name, prefix, rename_map)
+        # Style properties are set as lv::Style's hand-written setters are
+        # named: style_ref(s).opa(v), as Style().opa(v).
+        if name and class_name == "StyleRef" and name.startswith("set_") and name[4:] not in _CPP_KEYWORDS:
+            name = name[4:]
+        if not reason and name is None:
+            reason = "C++ reserved keyword"
+        if reason:
+            if reason == "already wrapped":
+                mod.already_wrapped += 1
+            else:
+                mod.skipped += 1
+            skipped_funcs.append((f"{func.name} [{class_name}]", reason))
+            continue
+        mod.methods.append(classify_method(func, prefix, class_name, False, name))
 
     for mod in modules.values():
         mod.methods = dedupe_methods(mod.methods)
@@ -874,7 +972,13 @@ def run(args: argparse.Namespace) -> int:
         mod = modules[key]
         if not mod.hpp_path:
             continue
-        relative = Path(mod.hpp_path) if mod.namespace else gen_hpp_path(mod.hpp_path, mod.class_name, mod.is_mixin)
+        ref_gen = {c: g for c, _h, g, _s in REF_TARGETS.values()}
+        if mod.namespace:
+            relative = Path(mod.hpp_path)
+        elif mod.class_name in ref_gen:
+            relative = Path(ref_gen[mod.class_name])
+        else:
+            relative = gen_hpp_path(mod.hpp_path, mod.class_name, mod.is_mixin)
         out_path = args.output_dir / relative
         # A file that wraps nothing any more (everything it wrapped is now
         # deprecated, for instance) is emptied, as its class still includes it.

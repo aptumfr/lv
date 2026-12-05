@@ -176,4 +176,33 @@ public:
 static_assert(sizeof(Group) == sizeof(void*),
     "Group must be pointer-sized");
 
+/**
+ * @brief Non-owning, copyable group handle
+ *
+ * For a group your code does not own (LVGL's default group, an object's group):
+ * it never deletes it, unless del() is called.
+ */
+class GroupRef {
+    lv_group_t* m_group;
+
+public:
+    explicit constexpr GroupRef(lv_group_t* g) noexcept : m_group(g) {}
+
+    /// Construct from an owning Group (rejects temporaries)
+    GroupRef(Group& g) noexcept : m_group(g.get()) {}
+
+    [[nodiscard]] constexpr lv_group_t* get() const noexcept { return m_group; }
+    [[nodiscard]] explicit operator bool() const noexcept { return m_group != nullptr; }
+
+    // ==================== Generated Wrappers ====================
+#include "group_ref.gen.hpp"
+};
+
+static_assert(sizeof(GroupRef) == sizeof(void*), "GroupRef must be pointer-sized");
+
+/// A non-owning handle to `g`
+inline GroupRef group_ref(lv_group_t* g) noexcept {
+    return GroupRef(g);
+}
+
 } // namespace lv

@@ -1875,3 +1875,65 @@ TEST_CASE("Style::report_change restyles the objects using the style, report_all
     CHECK(changed_b > 0);
     a.remove_style(style.get());
 }
+
+// ============================================================
+// Non-owning handles: TimerRef, GroupRef, StyleRef
+// ============================================================
+
+TEST_CASE("TimerRef::set_repeat_count and del act on a timer it does not own") {
+    LvglFixture lv;
+    static int runs = 0;
+    runs = 0;
+    lv_timer_t* raw = lv::Timer([](lv_timer_t*) { ++runs; }, 0, nullptr).release();
+    lv::timer_ref(raw).set_repeat_count(1);
+    lv::timer_handler();
+    lv::timer_handler();
+    CHECK(runs == 1); // repeat 1: ran once, then LVGL deleted it
+    lv_timer_t* other = lv::Timer([](lv_timer_t*) { ++runs; }, 1000, nullptr).release();
+    lv_timer_t* next  = nullptr;
+    lv::timer_ref(other).del();
+    for (lv_timer_t* t = lv_timer_get_next(nullptr); t; t = lv_timer_get_next(t))
+        next = t == other ? t : next;
+    CHECK(next == nullptr); // deleted
+}
+
+TEST_CASE("GroupRef adds and focuses in a group it does not own, which outlives it") {
+    LvglFixture lv;
+    lv::Group group;
+    auto      a = lv::ref(lv_obj_create(lv.screen()));
+    auto      b = lv::ref(lv_obj_create(lv.screen()));
+    {
+        lv::GroupRef ref = lv::group_ref(group.get());
+        ref.add_obj(a.get()).add_obj(b.get());
+        CHECK(ref.get_obj_count() == 2);
+        ref.focus_next();
+        CHECK(ref.get_focused() == b.get());
+        ref.focus_prev();
+        CHECK(ref.get_focused() == a.get());
+    }
+    CHECK(group.count() == 2); // the handle going did not delete the group
+}
+
+TEST_CASE("StyleRef sets properties of a style kept elsewhere, without resetting it") {
+    LvglFixture lv;
+    static lv_style_t raw;
+    lv::style_ref(&raw).init().opa(LV_OPA_50).outline_width(3);
+    auto obj = lv::ref(lv_obj_create(lv.screen()));
+    obj.add_style(&raw);
+    CHECK(lv_obj_get_style_opa(obj.get(), LV_PART_MAIN) == LV_OPA_50);
+    CHECK(lv_obj_get_style_outline_width(obj.get(), LV_PART_MAIN) == 3);
+    obj.remove_style(&raw);
+    lv::style_ref(&raw).reset();
+}
+
+TEST_CASE("generated object and event methods: event descriptors, hidden state") {
+    LvglFixture lv;
+    auto obj = lv::ref(lv_obj_create(lv.screen()));
+    const uint32_t before = obj.get_event_count();
+    obj.on(LV_EVENT_CLICKED, [](lv::Event) {});
+    CHECK(obj.get_event_count() == before + 1);
+    CHECK(obj.get_event_dsc(before) != nullptr);
+    CHECK_FALSE(obj.is_hidden());
+    obj.add_flag(LV_OBJ_FLAG_HIDDEN);
+    CHECK(obj.is_hidden());
+}

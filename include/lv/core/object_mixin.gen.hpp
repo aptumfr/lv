@@ -65,6 +65,12 @@ lv_observer_t* bind_bool(lv_subject_t * subject, lv_obj_set_bool_t set_bool_cb) 
 #endif
 
 #if (LV_USE_OBSERVER)
+lv_observer_t* bind_checked(lv_subject_t * subject) noexcept {
+    return lv_obj_bind_checked(obj(), subject);
+}
+#endif
+
+#if (LV_USE_OBSERVER)
 lv_observer_t* bind_color(lv_subject_t * subject, lv_obj_set_color_t set_color_cb) noexcept {
     return lv_obj_bind_color(obj(), subject, set_color_cb);
 }
@@ -152,6 +158,18 @@ void get_content_coords(lv_area_t * area) const noexcept {
     lv_obj_get_content_coords(obj(), area);
 }
 
+[[nodiscard]] lv_display_t* get_display() const noexcept {
+    return lv_obj_get_display(obj());
+}
+
+[[nodiscard]] uint32_t get_event_count() const noexcept {
+    return lv_obj_get_event_count(obj());
+}
+
+[[nodiscard]] lv_event_dsc_t* get_event_dsc(uint32_t index) const noexcept {
+    return lv_obj_get_event_dsc(obj(), index);
+}
+
 [[nodiscard]] lv_group_t* get_group() const noexcept {
     return lv_obj_get_group(obj());
 }
@@ -230,6 +248,10 @@ void get_transformed_area(lv_area_t * area, lv_obj_point_transform_flag_t flags)
     lv_obj_get_transformed_area(obj(), area, flags);
 }
 
+[[nodiscard]] bool get_user_flag(uint32_t bit) const noexcept {
+    return lv_obj_get_user_flag(obj(), bit);
+}
+
 [[nodiscard]] int32_t get_x2() const noexcept {
     return lv_obj_get_x2(obj());
 }
@@ -254,8 +276,33 @@ bool hit_test(const lv_point_t * point) noexcept {
     return lv_obj_hit_test(obj(), point);
 }
 
+Derived& init_draw_arc_dsc(lv_part_t part, lv_draw_arc_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_arc_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
+}
+
 Derived& init_draw_blur_dsc(lv_part_t part, lv_draw_blur_dsc_t * draw_dsc) noexcept {
     lv_obj_init_draw_blur_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& init_draw_image_dsc(lv_part_t part, lv_draw_image_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_image_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& init_draw_label_dsc(lv_part_t part, lv_draw_label_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_label_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& init_draw_line_dsc(lv_part_t part, lv_draw_line_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_line_dsc(obj(), part, draw_dsc);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& init_draw_rect_dsc(lv_part_t part, lv_draw_rect_dsc_t * draw_dsc) noexcept {
+    lv_obj_init_draw_rect_dsc(obj(), part, draw_dsc);
     return *static_cast<Derived*>(this);
 }
 
@@ -333,6 +380,10 @@ Derived& init_draw_blur_dsc(lv_part_t part, lv_draw_blur_dsc_t * draw_dsc) noexc
 
 [[nodiscard]] bool is_height_min() const noexcept {
     return lv_obj_is_height_min(obj());
+}
+
+[[nodiscard]] bool is_hidden() const noexcept {
+    return lv_obj_is_hidden(obj());
 }
 
 [[nodiscard]] bool is_hovered() const noexcept {
@@ -526,6 +577,11 @@ Derived& set_alt(bool en) noexcept {
     return *static_cast<Derived*>(this);
 }
 
+Derived& set_checkable(bool en) noexcept {
+    lv_obj_set_checkable(obj(), en);
+    return *static_cast<Derived*>(this);
+}
+
 Derived& set_checked(bool en) noexcept {
     lv_obj_set_checked(obj(), en);
     return *static_cast<Derived*>(this);
@@ -533,6 +589,11 @@ Derived& set_checked(bool en) noexcept {
 
 Derived& set_click_focusable(bool en) noexcept {
     lv_obj_set_click_focusable(obj(), en);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& set_content_height(int32_t h) noexcept {
+    lv_obj_set_content_height(obj(), h);
     return *static_cast<Derived*>(this);
 }
 
@@ -757,6 +818,11 @@ Derived& set_subject_increment_event_rollover(lv_subject_increment_dsc_t * dsc, 
 
 Derived& set_transform(const lv_matrix_t * matrix) noexcept {
     lv_obj_set_transform(obj(), matrix);
+    return *static_cast<Derived*>(this);
+}
+
+Derived& set_user_flag(uint32_t bit, bool v) noexcept {
+    lv_obj_set_user_flag(obj(), bit, v);
     return *static_cast<Derived*>(this);
 }
 

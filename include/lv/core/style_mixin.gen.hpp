@@ -258,6 +258,12 @@ bool enabled(const lv_style_t * style, lv_style_selector_t selector) noexcept {
 }
 
 #if (LV_USE_FLEX)
+[[nodiscard]] lv_flex_align_t flex_cross_place(lv_part_t part) const noexcept {
+    return lv_obj_get_style_flex_cross_place(obj(), part);
+}
+#endif
+
+#if (LV_USE_FLEX)
 [[nodiscard]] uint8_t flex_grow(lv_part_t part) const noexcept {
     return lv_obj_get_style_flex_grow(obj(), part);
 }
@@ -267,6 +273,18 @@ bool enabled(const lv_style_t * style, lv_style_selector_t selector) noexcept {
 Derived& flex_grow(uint8_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_flex_grow(obj(), value, selector);
     return *static_cast<Derived*>(this);
+}
+#endif
+
+#if (LV_USE_FLEX)
+[[nodiscard]] lv_flex_align_t flex_main_place(lv_part_t part) const noexcept {
+    return lv_obj_get_style_flex_main_place(obj(), part);
+}
+#endif
+
+#if (LV_USE_FLEX)
+[[nodiscard]] lv_flex_align_t flex_track_place(lv_part_t part) const noexcept {
+    return lv_obj_get_style_flex_track_place(obj(), part);
 }
 #endif
 
@@ -355,8 +373,22 @@ Derived& grid_cell_y_align(lv_grid_align_t value, lv_style_selector_t selector) 
 #endif
 
 #if (LV_USE_GRID)
+Derived& grid_column_align(lv_grid_align_t value, lv_style_selector_t selector) noexcept {
+    lv_obj_set_style_grid_column_align(obj(), value, selector);
+    return *static_cast<Derived*>(this);
+}
+#endif
+
+#if (LV_USE_GRID)
 [[nodiscard]] const int32_t* grid_column_dsc_array(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_column_dsc_array(obj(), part);
+}
+#endif
+
+#if (LV_USE_GRID)
+Derived& grid_column_dsc_array(const int32_t * value, lv_style_selector_t selector) noexcept {
+    lv_obj_set_style_grid_column_dsc_array(obj(), value, selector);
+    return *static_cast<Derived*>(this);
 }
 #endif
 
@@ -367,8 +399,22 @@ Derived& grid_cell_y_align(lv_grid_align_t value, lv_style_selector_t selector) 
 #endif
 
 #if (LV_USE_GRID)
+Derived& grid_row_align(lv_grid_align_t value, lv_style_selector_t selector) noexcept {
+    lv_obj_set_style_grid_row_align(obj(), value, selector);
+    return *static_cast<Derived*>(this);
+}
+#endif
+
+#if (LV_USE_GRID)
 [[nodiscard]] const int32_t* grid_row_dsc_array(lv_part_t part) const noexcept {
     return lv_obj_get_style_grid_row_dsc_array(obj(), part);
+}
+#endif
+
+#if (LV_USE_GRID)
+Derived& grid_row_dsc_array(const int32_t * value, lv_style_selector_t selector) noexcept {
+    lv_obj_set_style_grid_row_dsc_array(obj(), value, selector);
+    return *static_cast<Derived*>(this);
 }
 #endif
 
@@ -597,6 +643,15 @@ Derived& text_decor(lv_text_decor_t value, lv_style_selector_t selector) noexcep
 
 Derived& text_leading_trim(lv_text_leading_trim_t value, lv_style_selector_t selector) noexcept {
     lv_obj_set_style_text_leading_trim(obj(), value, selector);
+    return *static_cast<Derived*>(this);
+}
+
+[[nodiscard]] int32_t text_letter_space(lv_part_t part) const noexcept {
+    return lv_obj_get_style_text_letter_space(obj(), part);
+}
+
+Derived& text_letter_space(int32_t value, lv_style_selector_t selector) noexcept {
+    lv_obj_set_style_text_letter_space(obj(), value, selector);
     return *static_cast<Derived*>(this);
 }
 

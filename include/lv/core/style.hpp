@@ -559,6 +559,42 @@ public:
 #include "style.gen.hpp"
 };
 
+/**
+ * @brief Non-owning handle to an lv_style_t kept elsewhere
+ *
+ * For styles in storage lv::Style does not manage (a static set up on first
+ * use, a member of a C struct): it never initialises or resets the style
+ * itself; init() and reset() do, when called.
+ */
+class StyleRef {
+    lv_style_t* m_style;
+
+public:
+    explicit constexpr StyleRef(lv_style_t* s) noexcept : m_style(s) {}
+
+    /// Construct from an lv::Style (rejects temporaries)
+    StyleRef(Style& s) noexcept : m_style(s.get()) {}
+
+    [[nodiscard]] constexpr lv_style_t* get() const noexcept { return m_style; }
+    [[nodiscard]] constexpr operator lv_style_t*() const noexcept { return m_style; }
+
+    /// Prepare the style for use (on storage not yet initialised)
+    StyleRef& init() noexcept {
+        lv_style_init(m_style);
+        return *this;
+    }
+
+    // ==================== Generated Wrappers ====================
+#include "style_ref.gen.hpp"
+};
+
+static_assert(sizeof(StyleRef) == sizeof(void*), "StyleRef must be pointer-sized");
+
+/// A non-owning handle to `s`
+inline StyleRef style_ref(lv_style_t* s) noexcept {
+    return StyleRef(s);
+}
+
 
 // ==================== Zero-Cost Verification ====================
 

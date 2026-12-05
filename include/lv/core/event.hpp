@@ -190,6 +190,9 @@ public:
     [[nodiscard]] bool is_defocused() const noexcept {
         return code() == LV_EVENT_DEFOCUSED;
     }
+
+    // ==================== Generated Wrappers ====================
+#include "event.gen.hpp"
 };
 
 /// Check if F is a stateless lambda taking lv::Event
