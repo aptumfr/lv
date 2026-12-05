@@ -137,7 +137,11 @@ For static C++ standard-library linkage instead of omission, GCC's
 
 - C++20 compiler (GCC 11+, Clang 14+, MSVC 2022+)
 - CMake 3.20+
-- LVGL 9.6
+- LVGL 9.6 or later (stock 9.6.0: build with `-DLV_USE_CHECK_ARG=0`, as its
+  `lv_arc.c` fails with argument checks; fixed in LVGL after the release)
+
+For an older LVGL, use the last lv commit that targets it, tagged
+`lvgl-<version>`: `git checkout lvgl-9.5` for LVGL 9.5.
 - X11 or SDL2 (for display backend in examples/demos)
 
 ## Documentation
