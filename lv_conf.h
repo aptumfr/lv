@@ -196,13 +196,21 @@
 #define LV_USE_ASSERT_MALLOC        1
 #define LV_USE_ASSERT_STYLE         0
 #define LV_USE_ASSERT_MEM_INTEGRITY 0
+/* LVGL 9.6.0's own lv_arc.c does not compile with it (fixed after the
+ * release): build with -DLV_USE_CHECK_ARG=0 on that version. */
+#ifndef LV_USE_CHECK_ARG
 #define LV_USE_CHECK_ARG            1
+#endif
+#if LV_USE_CHECK_ARG
 #define LV_USE_CHECK_OBJ_CLASSTYPE  1
 #define LV_CHECK_ARG_ASSERT_ON_FAIL 1
+#endif
 /* A failed assertion, including a failed allocation, ends the program after
  * LVGL logs it, instead of LVGL's default while(1). */
 #define LV_ASSERT_USE_CUSTOM_INCLUDE 1
 #define LV_ASSERT_CUSTOM_INCLUDE    <stdlib.h>
+/* The same include, as LVGL 9.5 and earlier name it. */
+#define LV_ASSERT_HANDLER_INCLUDE   <stdlib.h>
 #define LV_ASSERT_HANDLER           abort();
 
 /*==================
