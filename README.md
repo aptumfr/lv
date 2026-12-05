@@ -141,6 +141,11 @@ For static C++ standard-library linkage instead of omission, GCC's
 - LVGL 9.6 or later (stock 9.6.0: build with `-DLV_USE_CHECK_ARG=0`, as its
   `lv_arc.c` fails with argument checks; fixed in LVGL after the release)
 
+The generated wrappers come from LVGL 9.6.0 (`scripts/generated_from.txt`). On
+a later LVGL, lv builds; functions that LVGL adds there have no wrapper until
+the headers are regenerated (`scripts/gen_wrappers.py`), and the test that
+compares them with the generator is skipped.
+
 For an older LVGL, use the last lv commit that targets it, tagged
 `lvgl-<version>`: `git checkout lvgl-9.5` for LVGL 9.5.
 - X11 or SDL2 (for display backend in examples/demos)

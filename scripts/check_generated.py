@@ -5,6 +5,10 @@ include/lv: a generated header that differs, is missing, or that the generator
 no longer makes fails the check. Fix it by running gen_wrappers.py against the
 LVGL lv targets and committing the result.
 
+The headers come from one LVGL version (scripts/generated_from.txt); another
+version, newer or patched, may add functions without lv being wrong, so the
+check is skipped there (exit code 77, which CTest reports as skipped).
+
     python3 -B scripts/check_generated.py <LVGL directory>
 """
 from pathlib import Path
@@ -13,6 +17,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SKIPPED = 77
 LV_WRAPPER = ROOT / "include" / "lv"
 
 
@@ -60,6 +65,13 @@ def main() -> int:
         print(__doc__.strip().splitlines()[-1].strip())
         return 2
     lvgl = Path(sys.argv[1])
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from gen_wrappers import GENERATED_FROM, lvgl_version
+    recorded = GENERATED_FROM.read_text().strip() if GENERATED_FROM.exists() else "unknown"
+    building = lvgl_version(public_headers(lvgl))
+    if building != recorded:
+        print(f"skipped: the headers were generated from LVGL {recorded}; this build uses LVGL {building}")
+        return SKIPPED
     found = differences(lvgl)
     for line in found:
         print(line)

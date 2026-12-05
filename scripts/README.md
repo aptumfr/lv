@@ -53,9 +53,14 @@ because they are low-level. Keep genuinely necessary exceptions in
 `gen_overrides.yaml`, with a specific reason.
 
 The generated headers are committed, so a build needs neither Python nor the
-generator. `check_generated.py <LVGL directory>` (the CMake test
+generator. Writing them also records the LVGL version they come from in
+`generated_from.txt`. `check_generated.py <LVGL directory>` (the CMake test
 `lv_generated_up_to_date`, run against the LVGL the build uses) regenerates into
-a temporary folder and fails when a committed header differs from it.
+a temporary folder and fails when a committed header differs from it. On any
+other LVGL version (a newer release, an older one) it is skipped: new LVGL
+functions there are not an error in lv. An LVGL branch that adds functions
+without changing its version number (a release branch between patch releases)
+still compares, and fails until the headers are regenerated from it.
 
 When updating LVGL, generate into a temporary directory first, inspect the
 changes, and compile the resulting headers with the supported configurations.

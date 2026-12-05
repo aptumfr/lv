@@ -385,6 +385,23 @@ def conditional_ranges(text: str) -> tuple[list[int], list[tuple[str, ...]]]:
     return offsets, guards
 
 
+# The LVGL version the committed headers were generated from, which
+# check_generated.py compares only against a build of that same version.
+GENERATED_FROM = Path(__file__).resolve().parent / "generated_from.txt"
+
+
+def lvgl_version(lvgl_src: Path) -> str:
+    """LVGL's MAJOR.MINOR.PATCH from the lv_version.h at or above `lvgl_src`."""
+    for folder in (lvgl_src, *lvgl_src.parents[:3]):
+        header = folder / "lv_version.h"
+        if header.is_file():
+            text = header.read_text(errors="replace")
+            parts = [re.search(rf"#define\s+LVGL_VERSION_{p}\s+(\d+)", text) for p in ("MAJOR", "MINOR", "PATCH")]
+            if all(parts):
+                return ".".join(m.group(1) for m in parts)
+    return "unknown"
+
+
 def parse_headers(lvgl_src: Path) -> list[CFunction]:
     """Parse public declarations, retaining their feature conditions."""
     funcs = []
@@ -1021,6 +1038,9 @@ def run(args: argparse.Namespace) -> int:
 
     if not args.dry_run:
         print(f"\nGenerated {generated_count} .gen.hpp files")
+        # Recorded beside the generator when it writes lv's own headers.
+        if args.output_dir.resolve() == LV_WRAPPER.resolve():
+            GENERATED_FROM.write_text(lvgl_version(lvgl_src) + "\n")
     return 0
 
 
