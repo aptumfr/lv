@@ -140,6 +140,21 @@ public:
         return lv_event_get_indev(m_event);
     }
 
+    /// The key of a LV_EVENT_KEY event (LV_KEY_..., or a character)
+    [[nodiscard]] uint32_t key() const noexcept {
+        return lv_event_get_key(m_event);
+    }
+
+    /// How far a LV_EVENT_ROTARY event turned (positive: clockwise)
+    [[nodiscard]] int32_t rotary_diff() const noexcept {
+        return lv_event_get_rotary_diff(m_event);
+    }
+
+    /// The layer a draw event (LV_EVENT_DRAW_MAIN...) draws into
+    [[nodiscard]] lv_layer_t* layer() const noexcept {
+        return lv_event_get_layer(m_event);
+    }
+
     /// Stop event bubbling
     void stop_bubbling() const noexcept {
         lv_event_stop_bubbling(m_event);

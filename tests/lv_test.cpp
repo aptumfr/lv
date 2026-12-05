@@ -1803,3 +1803,75 @@ TEST_CASE("lv::palette returns Material palette colors") {
     // and lighten ≠ darken
     CHECK(lv::color_to_u32(red_light) != lv::color_to_u32(red_dark));
 }
+
+// ============================================================
+// Event, group, font and style accessors
+// ============================================================
+
+TEST_CASE("Event::key and Event::rotary_diff read the event's parameter") {
+    LvglFixture lv;
+    static uint32_t key  = 0;
+    static int32_t  diff = 0;
+    key = diff = 0;
+    auto obj   = lv::ref(lv_obj_create(lv.screen()));
+    obj.on(LV_EVENT_KEY, [](lv::Event e) { key = e.key(); });
+    obj.on(LV_EVENT_ROTARY, [](lv::Event e) { diff = e.rotary_diff(); });
+    uint32_t sent_key  = LV_KEY_ENTER;
+    int32_t  sent_diff = -3;
+    obj.send_event(LV_EVENT_KEY, &sent_key);
+    obj.send_event(LV_EVENT_ROTARY, &sent_diff);
+    CHECK(key == LV_KEY_ENTER);
+    CHECK(diff == -3);
+}
+
+TEST_CASE("Event::layer is the layer a draw event draws into") {
+    LvglFixture lv;
+    static lv_layer_t* layer = nullptr;
+    layer = nullptr;
+    auto obj  = lv::ref(lv_obj_create(lv.screen()));
+    obj.on(LV_EVENT_DRAW_MAIN, [](lv::Event e) { layer = e.layer(); });
+    lv::Display(s_disp).refresh_now();
+    CHECK(layer != nullptr);
+}
+
+TEST_CASE("Group::existing_count and Group::existing list the groups that exist") {
+    LvglFixture lv;
+    const uint32_t before = lv::Group::existing_count();
+    {
+        lv::Group group;
+        CHECK(lv::Group::existing_count() == before + 1);
+        bool found = false;
+        for (uint32_t i = 0; i < lv::Group::existing_count(); ++i)
+            found = found || lv::Group::existing(i) == group.get();
+        CHECK(found);
+        CHECK(lv::Group::existing(lv::Group::existing_count()) == nullptr);
+    }
+    CHECK(lv::Group::existing_count() == before);
+}
+
+TEST_CASE("Font::glyph_dsc finds the font's glyphs and only those") {
+    lv_font_glyph_dsc_t glyph{};
+    CHECK(lv::fonts::montserrat_14.glyph_dsc(glyph, 'A'));
+    CHECK(glyph.adv_w > 0);
+    CHECK_FALSE(lv::fonts::montserrat_14.glyph_dsc(glyph, 0x4E00)); // not in Montserrat
+}
+
+TEST_CASE("Style::report_change restyles the objects using the style, report_all_changed every object") {
+    LvglFixture lv;
+    static int changed_a = 0, changed_b = 0;
+    changed_a = changed_b = 0;
+    static lv::Style style;
+    style.reset().bg_opa(LV_OPA_50);
+    auto a = lv::ref(lv_obj_create(lv.screen()));
+    auto b = lv::ref(lv_obj_create(lv.screen()));
+    a.add_style(style.get());
+    a.on(LV_EVENT_STYLE_CHANGED, [](lv::Event) { ++changed_a; });
+    b.on(LV_EVENT_STYLE_CHANGED, [](lv::Event) { ++changed_b; });
+    style.report_change();
+    CHECK(changed_a == 1);
+    CHECK(changed_b == 0);
+    lv::Style::report_all_changed();
+    CHECK(changed_a > 1); // every object, each of its parts
+    CHECK(changed_b > 0);
+    a.remove_style(style.get());
+}

@@ -57,6 +57,12 @@ public:
 
     /// Get raw group pointer
     [[nodiscard]] lv_group_t* get() const noexcept { return m_group; }
+
+    /// How many groups exist (count() is the objects in one group)
+    [[nodiscard]] static uint32_t existing_count() noexcept { return lv_group_get_count(); }
+
+    /// The group at `index` among those that exist (not owned), or nullptr
+    [[nodiscard]] static lv_group_t* existing(uint32_t index) noexcept { return lv_group_by_index(index); }
     [[nodiscard]] operator lv_group_t*() const noexcept { return m_group; }
 
     // ==================== Objects ====================

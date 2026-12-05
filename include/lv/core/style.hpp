@@ -94,6 +94,16 @@ public:
         return lv_style_get_prop(&m_style, prop, &value) == LV_STYLE_RES_FOUND;
     }
 
+    /// Restyle the objects that use this style, after it changed
+    void report_change() noexcept {
+        lv_obj_report_style_change(&m_style);
+    }
+
+    /// Restyle every object, as after a change to the theme or to many styles
+    static void report_all_changed() noexcept {
+        lv_obj_report_style_change(nullptr);
+    }
+
     /// Reset style to empty state
     Style& reset() noexcept {
         lv_style_reset(&m_style);
