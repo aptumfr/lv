@@ -304,6 +304,9 @@ The `lv::Event` wrapper provides these zero-cost methods:
 Every other public `lv_event_*` function on an event is generated as a method
 of the same name (`e.get_indev()`, `e.get_scroll_anim()`, …).
 
+An object's event callbacks can be listed: `obj.get_event_count()`, and
+`lv::EventDsc(obj.get_event_dsc(i))` with `get_cb()` and `get_user_data()`.
+
 ### Common Event Shortcuts
 
 | Method | Event |
@@ -466,7 +469,12 @@ static or a C struct. Handles are pointer-sized and copyable; their methods are
 generated from LVGL's headers (`scripts/gen_wrappers.py`), so every public
 timer, group and style function is there.
 
+To create a timer you do not own (one LVGL deletes after its repeat count, or
+that deletes itself in its callback), use `lv::timer_create(cb, period_ms,
+user_data)`, which returns a `TimerRef`.
+
 ```cpp
+lv::timer_create(on_tick, 0, ctx).set_repeat_count(1);   // runs once, then LVGL deletes it
 lv::timer_ref(t).set_repeat_count(1);         // a timer created elsewhere
 lv::group_ref(lv_group_get_default()).add_obj(obj).focus_next();
 

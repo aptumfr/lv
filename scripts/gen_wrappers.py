@@ -98,6 +98,7 @@ PREFIX_MAP: dict[str, tuple[str, str, bool]] = {
     "lv_style":         ("Style",         "core/style.hpp",            False),
     "lv_indev":         ("Indev",         "core/indev.hpp",            False),
     "lv_subject":       ("State",         "core/state.hpp",            False),
+    "lv_event_dsc":     ("EventDsc",      "core/event.hpp",            False),
     "lv_event":         ("Event",         "core/event.hpp",            False),
     "lv_font":          ("Font",          "core/font.hpp",             False),
 }
@@ -111,6 +112,10 @@ REF_TARGETS: dict[str, tuple[str, str, str, str]] = {
     "lv_group": ("GroupRef", "core/focus.hpp", "core/group_ref.gen.hpp", "m_group"),
     "lv_style": ("StyleRef", "core/style.hpp", "core/style_ref.gen.hpp", "m_style"),
 }
+
+# Classes for which only their own body counts as wrapping a function (a
+# helper elsewhere calling it does not give the class the method).
+CLASS_SCOPE = {"EventDsc"}
 
 # Classes holding a pointer to const: functions that change what they point to
 # are not their methods.
@@ -129,6 +134,15 @@ MIXIN_SCOPE: dict[str, list[str]] = {
 NAMESPACE_MAP = {
     "lv_obj_class": ("lv::obj_class", "core/obj_class.gen.hpp"),
     "lv_draw": ("lv::draw", "draw/api.gen.hpp"),
+    # lv::area() already makes an lv_area_t: its functions are lv::areas::...
+    "lv_area": ("lv::areas", "core/area.gen.hpp"),
+    "lv_matrix": ("lv::matrix", "core/matrix.gen.hpp"),
+}
+
+# Generated files of classes that share a header with another class, which
+# would otherwise both be named after the header (event.gen.hpp).
+GEN_FILE: dict[str, str] = {
+    "EventDsc": "core/event_dsc.gen.hpp",
 }
 
 # Sort by prefix length descending so longer prefixes match first
@@ -146,6 +160,7 @@ SELF_EXPR: dict[str, str] = {
     "Indev":         "m_indev",
     "State":         "&m_subject",
     "Event":         "m_event",
+    "EventDsc":      "m_dsc",
     "Font":          "m_font",
     "TimerRef":      "m_timer",
     "GroupRef":      "m_group",
@@ -724,6 +739,7 @@ def _expected_self_types(prefix: str) -> list[str]:
         "lv_indev": ["lv_indev_t"],
         "lv_subject": ["lv_subject_t"],
         "lv_event": ["lv_event_t"],
+        "lv_event_dsc": ["lv_event_dsc_t"],
         "lv_font": ["lv_font_t"],
     }
     # Widgets all use lv_obj_t
@@ -881,8 +897,12 @@ def run(args: argparse.Namespace) -> int:
         mod.total_c_funcs += 1
 
         # Check if should skip
-        family_wrapped = (scan_files_calls(LV_WRAPPER, MIXIN_SCOPE[class_name])
-                          if class_name in MIXIN_SCOPE else wrapped)
+        if class_name in MIXIN_SCOPE:
+            family_wrapped = scan_files_calls(LV_WRAPPER, MIXIN_SCOPE[class_name])
+        elif class_name in CLASS_SCOPE:
+            family_wrapped = scan_class_calls(LV_WRAPPER, hpp_path, class_name)
+        else:
+            family_wrapped = wrapped
         reason = should_skip_func(func, skip_set, family_wrapped)
         if not reason and class_name in CONST_SELF and not func.params[0].type.strip().startswith("const"):
             reason = f"changes the {class_name.lower()}: {class_name} holds a pointer to const"
@@ -972,7 +992,7 @@ def run(args: argparse.Namespace) -> int:
         mod = modules[key]
         if not mod.hpp_path:
             continue
-        ref_gen = {c: g for c, _h, g, _s in REF_TARGETS.values()}
+        ref_gen = {c: g for c, _h, g, _s in REF_TARGETS.values()} | GEN_FILE
         if mod.namespace:
             relative = Path(mod.hpp_path)
         elif mod.class_name in ref_gen:

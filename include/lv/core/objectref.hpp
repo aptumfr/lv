@@ -95,6 +95,12 @@ inline ObjectRef obj_create(ObjectView parent) noexcept {
     return obj_create(parent.get());
 }
 
+/// The class of an object only readable here (a const lv_obj_t*);
+/// ObjectView::get_class() otherwise
+[[nodiscard]] inline const lv_obj_class_t* class_of(const lv_obj_t* obj) noexcept {
+    return lv_obj_get_class(obj);
+}
+
 template<typename T>
 concept redundant_ref_target =
     std::is_base_of_v<ObjectView, std::remove_cvref_t<T>> &&

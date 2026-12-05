@@ -2,6 +2,7 @@
 #include "doctest.h"
 
 #include <lv/lv.hpp>
+#include <lv/draw/draw.hpp>
 #include <string>
 
 // ============================================================
@@ -1954,4 +1955,80 @@ TEST_CASE("obj_create makes a plain object with LVGL's defaults, owned by its pa
     }
     CHECK(lv::ref(lv.screen()).child_count() == before + 1); // the handle going deleted nothing
     lv::ref(lv.screen()).child(static_cast<int32_t>(before)).del();
+}
+
+// ============================================================
+// Wrappers of further public LVGL functions
+// ============================================================
+
+TEST_CASE("EventDsc reads an object's event callbacks and their user data") {
+    LvglFixture lv;
+    static int tag = 7;
+    auto obj = lv::obj_create(lv.screen());
+    auto cb  = +[](lv_event_t*) {};
+    obj.on(LV_EVENT_CLICKED, cb, &tag);
+    const uint32_t last = obj.get_event_count() - 1;
+    lv::EventDsc dsc(obj.get_event_dsc(last));
+    REQUIRE(dsc);
+    CHECK(dsc.get_cb() == cb);
+    CHECK(dsc.get_user_data() == &tag);
+    obj.del();
+}
+
+TEST_CASE("timer_create makes a timer it does not own, which LVGL deletes after its repeats") {
+    LvglFixture lv;
+    static int runs = 0;
+    runs = 0;
+    {
+        lv::TimerRef t = lv::timer_create([](lv_timer_t*) { ++runs; }, 0);
+        t.set_repeat_count(2);
+    } // the handle going deletes nothing
+    lv::timer_handler();
+    lv::timer_handler();
+    lv::timer_handler();
+    CHECK(runs == 2);
+}
+
+TEST_CASE("indev_search_obj finds the clickable object a press at a point reaches") {
+    LvglFixture lv;
+    auto a = lv::obj_create(lv.screen()).pos(10, 10).size(50, 50);
+    auto b = lv::obj_create(lv.screen()).pos(100, 10).size(50, 50);
+    lv.update_layout();
+    CHECK(lv::indev_search_obj(lv::ref(lv.screen()), {30, 30}) == a.get());
+    CHECK(lv::indev_search_obj(lv::ref(lv.screen()), {120, 30}) == b.get());
+    CHECK(lv::indev_search_obj(a, {120, 30}) == nullptr); // not under a
+    a.del();
+    b.del();
+}
+
+TEST_CASE("small helpers: class_of, selector parts, ticks, initialised") {
+    LvglFixture lv;
+    auto obj = lv::obj_create(lv.screen());
+    const lv_obj_t* readonly = obj.get();
+    CHECK(lv::class_of(readonly) == &lv_obj_class);
+    const lv_style_selector_t sel = static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | LV_STATE_PRESSED;
+    CHECK(lv::selector_part(sel) == LV_PART_INDICATOR);
+    CHECK(lv::selector_state(sel) == LV_STATE_PRESSED);
+    const uint32_t t0 = lv::tick_get();
+    lv::tick_inc(25);
+    CHECK(lv::tick_elaps(t0) >= 25);
+    CHECK(lv::is_initialized());
+    obj.del();
+}
+
+TEST_CASE("generated area and matrix functions") {
+    lv_area_t a{10, 20, 59, 49};
+    CHECK(lv::areas::get_width(&a) == 50);
+    CHECK(lv::areas::get_height(&a) == 30);
+    lv_matrix_t m;
+    lv::matrix::identity(&m);
+    CHECK(lv::matrix::is_identity(&m));
+    lv::matrix::translate(&m, 5, 0);
+    CHECK_FALSE(lv::matrix::is_identity(&m));
+}
+
+TEST_CASE("draw::line takes LVGL's own descriptor") {
+    // Compile check of the overload: a layer is only available while drawing.
+    void (*from_dsc)(lv_layer_t*, const lv_draw_line_dsc_t&) = &lv::draw::line;
+    CHECK(from_dsc != nullptr);
 }

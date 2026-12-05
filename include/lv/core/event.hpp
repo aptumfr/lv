@@ -195,6 +195,25 @@ public:
 #include "event.gen.hpp"
 };
 
+/**
+ * @brief Non-owning handle to one of an object's event callbacks
+ *
+ * What lv::ref(obj).get_event_dsc(i) returns, read through LVGL's public
+ * functions: the callback and its user data.
+ */
+class EventDsc {
+    lv_event_dsc_t* m_dsc;
+
+public:
+    constexpr explicit EventDsc(lv_event_dsc_t* dsc) noexcept : m_dsc(dsc) {}
+
+    [[nodiscard]] constexpr lv_event_dsc_t* get() const noexcept { return m_dsc; }
+    [[nodiscard]] explicit operator bool() const noexcept { return m_dsc != nullptr; }
+
+    // ==================== Generated Wrappers ====================
+#include "event_dsc.gen.hpp"
+};
+
 /// Check if F is a stateless lambda taking lv::Event
 template<typename F>
 concept StatelessEventCallable = std::is_convertible_v<F, void(*)(Event)>;

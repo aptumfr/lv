@@ -32,7 +32,8 @@ public:
     DrawBuf(uint32_t w, uint32_t h, lv_color_format_t cf, uint32_t stride = LV_STRIDE_AUTO) noexcept
         : m_buf(lv_draw_buf_create(w, h, cf, stride)) {}
 
-    /// Wrap an existing draw buffer (non-owning)
+    /// Take ownership of an existing draw buffer (a snapshot's, say): it is
+    /// destroyed when this DrawBuf goes
     DrawBuf(lv::wrap_t, lv_draw_buf_t* buf) noexcept : m_buf(buf) {}
 
     /// Default constructor (null buffer)

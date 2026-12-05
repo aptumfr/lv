@@ -302,4 +302,11 @@ inline void group_set_default(lv_group_t* grp) noexcept {
     lv_group_set_default(grp);
 }
 
+/// The object under `obj` that a press at `point` (display coordinates) reaches,
+/// as a pointer finds it: the topmost that is clickable there, `obj` included,
+/// with objects' transforms and extended click areas; nullptr when none.
+[[nodiscard]] inline lv_obj_t* indev_search_obj(ObjectView obj, lv_point_t point) noexcept {
+    return lv_indev_search_obj(obj.get(), &point);
+}
+
 } // namespace lv

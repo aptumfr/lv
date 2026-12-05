@@ -1370,4 +1370,14 @@ public:
 
 // Color helpers moved to core/color.hpp
 
+/// The part of a style selector (LV_PART_MAIN, LV_PART_INDICATOR...)
+[[nodiscard]] inline lv_part_t selector_part(lv_style_selector_t selector) noexcept {
+    return lv_obj_style_get_selector_part(selector);
+}
+
+/// The state of a style selector (LV_STATE_PRESSED...)
+[[nodiscard]] inline lv_state_t selector_state(lv_style_selector_t selector) noexcept {
+    return lv_obj_style_get_selector_state(selector);
+}
+
 } // namespace lv

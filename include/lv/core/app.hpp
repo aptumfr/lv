@@ -38,6 +38,11 @@ inline void deinit() noexcept {
     lv_deinit();
 }
 
+/// Whether init() ran and deinit() has not since
+[[nodiscard]] inline bool is_initialized() noexcept {
+    return lv_is_initialized();
+}
+
 /**
  * @brief Sleep for milliseconds (platform-independent)
  */

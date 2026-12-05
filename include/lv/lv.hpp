@@ -48,6 +48,8 @@
 #include "core/constants.hpp"
 #include "core/object.hpp"
 #include "core/obj_class.gen.hpp" // advanced public class creation/initialization
+#include "core/area.gen.hpp"      // lv::areas: LVGL's area functions (lv::area() makes one)
+#include "core/matrix.gen.hpp"    // lv::matrix: LVGL's matrix functions (LV_USE_MATRIX)
 #include "core/event.hpp"
 #include "core/style.hpp"
 #include "core/objectref.hpp"
@@ -360,6 +362,11 @@ inline uint32_t timer_handler() noexcept {
 /// Get elapsed milliseconds
 inline uint32_t tick_get() noexcept {
     return lv_tick_get();
+}
+
+/// Milliseconds since `prev_tick` (a tick_get() value), across its wrap-around
+[[nodiscard]] inline uint32_t tick_elaps(uint32_t prev_tick) noexcept {
+    return lv_tick_elaps(prev_tick);
 }
 
 /// Advance LVGL tick by given milliseconds (for testing or custom tick sources)

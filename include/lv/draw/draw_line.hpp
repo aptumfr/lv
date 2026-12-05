@@ -161,6 +161,12 @@ inline void line(lv_layer_t* layer, const LineDsc& dsc) noexcept {
     lv_draw_line(layer, dsc.get());
 }
 
+/// Draw a line from LVGL's own descriptor, as it is (for code that fills an
+/// lv_draw_line_dsc_t, or receives one)
+inline void line(lv_layer_t* layer, const lv_draw_line_dsc_t& dsc) noexcept {
+    lv_draw_line(layer, &dsc);
+}
+
 /// Convenience: draw a line with just endpoints and color
 inline void line(lv_layer_t* layer,
                  lv_value_precise_t x1, lv_value_precise_t y1,

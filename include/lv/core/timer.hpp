@@ -311,6 +311,12 @@ public:
 #include "timer_ref.gen.hpp"
 };
 
+/// Create a timer calling `cb` every `period_ms`, not owned: LVGL deletes it
+/// after its repeat count runs out, or del() does (lv::Timer owns one instead).
+inline TimerRef timer_create(lv_timer_cb_t cb, uint32_t period_ms, void* user_data = nullptr) noexcept {
+    return TimerRef(lv_timer_create(cb, period_ms, user_data));
+}
+
 /// Get a non-owning, copyable timer handle
 inline TimerRef timer_ref(lv_timer_t* t) noexcept {
     return TimerRef(t);
