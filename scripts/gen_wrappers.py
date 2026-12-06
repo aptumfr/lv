@@ -1020,6 +1020,16 @@ def run(args: argparse.Namespace) -> int:
         return 0
 
     # --- Generate mode ---
+    # Regenerating one module in place from another LVGL version would mix
+    # versions in lv's headers, under the version recorded for all of them.
+    if (not args.dry_run and args.module and args.output_dir.resolve() == LV_WRAPPER.resolve()
+            and GENERATED_FROM.exists()):
+        recorded, source = GENERATED_FROM.read_text().strip(), lvgl_version(lvgl_src)
+        if source != recorded:
+            print(f"error: lv's headers come from LVGL {recorded}, this LVGL is {source}: "
+                  "regenerate all of them (no --module), or write elsewhere with --output-dir",
+                  file=sys.stderr)
+            return 2
     generated_count = 0
     for key in sorted(modules):
         mod = modules[key]
@@ -1054,8 +1064,9 @@ def run(args: argparse.Namespace) -> int:
 
     if not args.dry_run:
         print(f"\nGenerated {generated_count} .gen.hpp files")
-        # Recorded beside the generator when it writes lv's own headers.
-        if args.output_dir.resolve() == LV_WRAPPER.resolve():
+        # Recorded beside the generator when it writes all of lv's own headers
+        # (a single --module leaves the others from the version recorded).
+        if args.output_dir.resolve() == LV_WRAPPER.resolve() and not args.module:
             GENERATED_FROM.write_text(lvgl_version(lvgl_src) + "\n")
     return 0
 
