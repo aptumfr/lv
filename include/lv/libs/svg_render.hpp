@@ -10,7 +10,7 @@
  */
 
 #include "svg.hpp"
-#include <lvgl_private.h>
+#include "../core/lvgl_private.hpp"
 
 #if LV_USE_SVG
 

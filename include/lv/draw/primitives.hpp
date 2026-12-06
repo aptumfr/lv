@@ -5,7 +5,7 @@
  * @brief Helper functions for LVGL geometric primitives
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 namespace lv {
 

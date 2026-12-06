@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL chart widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/version.hpp"
 #include "../core/object.hpp"
 #include "../core/event.hpp"
@@ -134,19 +134,19 @@ public:
 
     /// Set value at index
     Chart& set_value_by_id(lv_chart_series_t* series, uint32_t id, int32_t value) noexcept {
-        lv_chart_set_value_by_id(m_obj, series, id, value);
+        lv_chart_set_series_value_by_id(m_obj, series, id, value);
         return *this;
     }
 
     /// Set all values in series from array
     Chart& set_ext_y_array(lv_chart_series_t* series, int32_t array[]) noexcept {
-        lv_chart_set_ext_y_array(m_obj, series, array);
+        lv_chart_set_series_ext_y_array(m_obj, series, array);
         return *this;
     }
 
     /// Get Y array of series
     [[nodiscard]] int32_t* get_y_array(lv_chart_series_t* series) noexcept {
-        return lv_chart_get_y_array(m_obj, series);
+        return lv_chart_get_series_y_array(m_obj, series);
     }
 
     /// Get Y array of series (alternate naming)
@@ -178,7 +178,7 @@ public:
 
     /// Set axis range (alias for set_axis_range)
     Chart& range(lv_chart_axis_t axis, int32_t min, int32_t max) noexcept {
-        lv_chart_set_range(m_obj, axis, min, max);
+        lv_chart_set_axis_range(m_obj, axis, min, max);
         return *this;
     }
 

@@ -7,7 +7,7 @@
  * Provides a fluent C++ API for LVGL animations.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "object.hpp"
 
 namespace lv {
@@ -391,20 +391,20 @@ public:
 
     /// Enable reverse playback (yo-yo)
     Anim& playback(uint32_t delay_ms = 0) noexcept {
-        lv_anim_set_playback_duration(&m_anim, m_anim.duration);
-        lv_anim_set_playback_delay(&m_anim, delay_ms);
+        set_reverse_duration(m_anim.duration); // generated
+        set_reverse_delay(delay_ms);
         return *this;
     }
 
     /// Set playback duration (different from forward)
     Anim& playback_duration(uint32_t ms) noexcept {
-        lv_anim_set_playback_duration(&m_anim, ms);
+        set_reverse_duration(ms); // generated
         return *this;
     }
 
     /// Set playback delay
     Anim& playback_delay(uint32_t ms) noexcept {
-        lv_anim_set_playback_delay(&m_anim, ms);
+        set_reverse_delay(ms); // generated
         return *this;
     }
 

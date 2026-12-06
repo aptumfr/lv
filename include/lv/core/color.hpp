@@ -5,7 +5,7 @@
  * @brief Zero-cost wrappers for LVGL color API
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 
 namespace lv {

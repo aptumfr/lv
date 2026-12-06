@@ -13,7 +13,7 @@
  * @note Multi-stop gradients (>2 colors) require increasing LV_GRADIENT_MAX_STOPS
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 namespace lv {
 

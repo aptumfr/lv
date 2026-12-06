@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL tabview widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/objectref.hpp"
 
 namespace lv {
@@ -46,7 +46,7 @@ public:
 
     /// Rename a tab
     Tabview& rename_tab(uint32_t idx, const char* name) noexcept {
-        lv_tabview_rename_tab(m_obj, idx, name);
+        set_tab_text(idx, name); // generated
         return *this;
     }
 

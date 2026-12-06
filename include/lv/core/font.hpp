@@ -7,7 +7,7 @@
  * Provides clean C++ references to LVGL built-in fonts.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 namespace lv {
 

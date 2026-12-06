@@ -11,7 +11,7 @@
  *   lv::async_call([](void*) { ... });
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <type_traits>
 
 namespace lv {

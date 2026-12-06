@@ -14,7 +14,7 @@
  *   m_timer = lv::timer_periodic<&MyClass::on_tick>(100, this);
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 #include <type_traits>
 

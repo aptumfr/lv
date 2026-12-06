@@ -22,7 +22,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "anim.hpp"
 
 namespace lv {

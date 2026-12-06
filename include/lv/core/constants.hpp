@@ -12,7 +12,7 @@
  *   obj.add_style(style, lv::kPart::main | lv::kState::pressed);
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "version.hpp"
 
 namespace lv {
@@ -221,11 +221,11 @@ namespace kTextDecor {
 
 #if LV_USE_LABEL
 namespace kLabelLongMode {
-    constexpr auto wrap            = LV_LABEL_LONG_WRAP;
-    constexpr auto dot             = LV_LABEL_LONG_DOT;
-    constexpr auto scroll          = LV_LABEL_LONG_SCROLL;
-    constexpr auto scroll_circular = LV_LABEL_LONG_SCROLL_CIRCULAR;
-    constexpr auto clip            = LV_LABEL_LONG_CLIP;
+    constexpr auto wrap            = LV_LABEL_LONG_MODE_WRAP;
+    constexpr auto dot             = LV_LABEL_LONG_MODE_DOTS;
+    constexpr auto scroll          = LV_LABEL_LONG_MODE_SCROLL;
+    constexpr auto scroll_circular = LV_LABEL_LONG_MODE_SCROLL_CIRCULAR;
+    constexpr auto clip            = LV_LABEL_LONG_MODE_CLIP;
 }
 #endif
 
@@ -573,8 +573,19 @@ namespace kColorFormat {
     constexpr auto UYVY               = LV_COLOR_FORMAT_UYVY;
 
     // Native (depends on LV_COLOR_DEPTH)
-    constexpr auto native             = LV_COLOR_FORMAT_NATIVE;
-    constexpr auto native_alpha       = LV_COLOR_FORMAT_NATIVE_WITH_ALPHA;
+    constexpr auto native             = LV_COLOR_FORMAT_DEFAULT;
+    // The native format with an alpha channel, as LVGL 9.5 named it
+    // (LV_COLOR_FORMAT_NATIVE_WITH_ALPHA; LVGL 9.6 has no name for it).
+    constexpr auto native_alpha = [] {
+        switch (LV_COLOR_FORMAT_DEFAULT) {
+            case LV_COLOR_FORMAT_L8: return LV_COLOR_FORMAT_AL88;
+            case LV_COLOR_FORMAT_RGB565:
+            case LV_COLOR_FORMAT_RGB565_SWAPPED: return LV_COLOR_FORMAT_RGB565A8;
+            case LV_COLOR_FORMAT_RGB888:
+            case LV_COLOR_FORMAT_XRGB8888: return LV_COLOR_FORMAT_ARGB8888;
+            default: return LV_COLOR_FORMAT_DEFAULT; // I1, ARGB8888 (premultiplied or not): already so
+        }
+    }();
 }
 
 // ============================================================================

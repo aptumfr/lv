@@ -11,7 +11,7 @@
  * but can be used directly for custom 3D rendering integration.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_3DTEXTURE
 

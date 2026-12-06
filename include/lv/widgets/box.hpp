@@ -18,7 +18,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 #include "../core/event.hpp"
 #include "../core/style.hpp"

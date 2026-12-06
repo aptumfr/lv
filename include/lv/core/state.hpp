@@ -8,7 +8,7 @@
  * The subject is embedded in the State object (stack-allocated when State is on stack).
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <type_traits>
 #include <cstdint>
 #include <cstring>

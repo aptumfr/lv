@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL dropdown widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/objectref.hpp"
 
 namespace lv {

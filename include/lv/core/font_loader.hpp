@@ -11,7 +11,7 @@
  * Both backends support TTF/OTF fonts loaded from files or memory.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 #include <cstddef>
 

@@ -10,7 +10,7 @@
  * - Symbol images
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 #include <cstring>
 

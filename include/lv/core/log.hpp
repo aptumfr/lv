@@ -15,7 +15,7 @@
  *   lv::log::warn("something happened");
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <source_location>
 
 #if LV_USE_LOG

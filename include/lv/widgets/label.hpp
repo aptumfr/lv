@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL label widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 #include "../core/event.hpp"
 #include "../core/style.hpp"
@@ -98,31 +98,31 @@ public:
 
     /// Wrap long text to multiple lines
     Label& text_wrap() noexcept {
-        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_WRAP);
+        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_MODE_WRAP);
         return *this;
     }
 
     /// Scroll long text horizontally
     Label& scroll() noexcept {
-        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_SCROLL);
+        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_MODE_SCROLL);
         return *this;
     }
 
     /// Show dots (...) for truncated text
     Label& dot() noexcept {
-        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_DOT);
+        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_MODE_DOTS);
         return *this;
     }
 
     /// Scroll text in circular motion
     Label& scroll_circular() noexcept {
-        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_SCROLL_CIRCULAR);
+        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
         return *this;
     }
 
     /// Clip long text
     Label& clip() noexcept {
-        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_CLIP);
+        lv_label_set_long_mode(m_obj, LV_LABEL_LONG_MODE_CLIP);
         return *this;
     }
 

@@ -5,7 +5,7 @@
  * @brief Wrapper for LVGL draw tasks and draw system utilities
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/version.hpp"
 #if LV_VERSION_AT_LEAST(9, 5, 0)
 #endif

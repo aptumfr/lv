@@ -8,7 +8,7 @@
  * Styles are embedded (stack-allocated when possible) - no heap allocation.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 #include <cstddef>
 #include <type_traits>

@@ -13,7 +13,7 @@
  *   mgr.push(frag, &container);
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_FRAGMENT
 

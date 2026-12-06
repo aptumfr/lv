@@ -45,7 +45,7 @@
  * you'll get a clear compile error explaining the alternatives.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <type_traits>
 #include <concepts>
 #include <cstring>

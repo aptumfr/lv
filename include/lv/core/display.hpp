@@ -7,7 +7,7 @@
  * Provides clean C++ abstractions for LVGL display backends.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "objectref.hpp"
 #include "version.hpp"
 #include <cstdint>

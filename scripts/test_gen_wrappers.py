@@ -112,6 +112,8 @@ class PublicApiGenerationTests(unittest.TestCase):
             public = root / 'include' / 'lvgl'
             (public / 'draw').mkdir(parents=True)
             (root / 'lvgl.h').write_text('#pragma once\n')
+            (root / 'lv' / 'core').mkdir(parents=True)  # what generated headers include LVGL through
+            (root / 'lv' / 'core' / 'lvgl.hpp').write_text('#pragma once\nextern "C" {\n#include <lvgl.h>\n}\n')
             (public / 'draw' / 'lv_draw_probe.h').write_text('void lv_draw_probe();\n')
             (root / 'generated.hpp').write_text(gen_namespace_content(module))
             source = root / 'probe.cpp'

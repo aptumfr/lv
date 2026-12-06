@@ -7,7 +7,7 @@
  * Provides C++ API for input devices (touch, mouse, keyboard, encoder).
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "objectref.hpp"
 #include "version.hpp"
 

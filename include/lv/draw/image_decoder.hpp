@@ -13,8 +13,8 @@
  * You can create custom decoders for proprietary formats.
  */
 
-#include <lvgl.h>
-#include <lvgl_private.h>  // For full struct definitions (private API)
+#include <lv/core/lvgl.hpp>
+#include "../core/lvgl_private.hpp" // full struct definitions (private API)
 
 namespace lv {
 

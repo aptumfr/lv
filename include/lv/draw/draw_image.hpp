@@ -5,7 +5,7 @@
  * @brief Wrapper for LVGL image drawing
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "layer.hpp"
 #include "primitives.hpp"
 

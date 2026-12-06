@@ -7,7 +7,7 @@
  * Provides a C++ DSL for LVGL's CSS-like grid layout system.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 #include "../core/event.hpp"
 #include "../core/style.hpp"

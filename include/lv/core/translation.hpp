@@ -22,7 +22,7 @@
  *   label.text(lv::tr("hello"));  // Shows "Hallo"
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_TRANSLATION
 

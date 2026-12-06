@@ -8,7 +8,7 @@
  * It moved to the public header in 9.5, making stack allocation possible.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/version.hpp"
 
 #if LV_VERSION_AT_LEAST(9, 5, 0)

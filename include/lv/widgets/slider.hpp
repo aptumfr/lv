@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL slider widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 #include "../core/event.hpp"
 #include "../core/style.hpp"
@@ -110,7 +110,7 @@ public:
 
     /// Set left value (range mode)
     Slider& left_value(int32_t val) noexcept {
-        lv_slider_set_left_value(m_obj, val, LV_ANIM_OFF);
+        lv_slider_set_start_value(m_obj, val, LV_ANIM_OFF);
         return *this;
     }
 

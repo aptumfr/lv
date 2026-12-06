@@ -21,7 +21,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "object.hpp"
 
 #if LV_USE_SNAPSHOT

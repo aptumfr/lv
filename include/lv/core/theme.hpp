@@ -7,7 +7,7 @@
  * Provides C++ API for LVGL's theming system.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "object.hpp"
 #include "version.hpp"
 

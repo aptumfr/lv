@@ -7,7 +7,7 @@
  * Requires LV_USE_QRCODE enabled in lv_conf.h
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_QRCODE
 

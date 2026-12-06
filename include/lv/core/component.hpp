@@ -8,7 +8,7 @@
  * (Curiously Recurring Template Pattern) for zero virtual call overhead.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "objectref.hpp"
 
 namespace lv {

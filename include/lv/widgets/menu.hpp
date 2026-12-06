@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL menu widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/objectref.hpp"
 
 // lv_menu is deprecated in LVGL 9.6 and removed in v10, and so is this

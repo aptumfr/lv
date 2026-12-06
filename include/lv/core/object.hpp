@@ -9,7 +9,7 @@
  * Object adds RAII semantics for automatic cleanup.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <utility>
 #include <cstdint>
 #include <concepts>
@@ -975,13 +975,15 @@ public:
 
     /// Move object to foreground (on top of siblings)
     Derived& move_foreground() noexcept {
-        lv_obj_move_foreground(obj());
+        // LVGL 9.6 dropped lv_obj_move_foreground(): the last index is the top
+        if (lv_obj_t* parent = lv_obj_get_parent(obj()))
+            lv_obj_move_to_index(obj(), static_cast<int32_t>(lv_obj_get_child_count(parent)) - 1);
         return *static_cast<Derived*>(this);
     }
 
     /// Move object to background (behind siblings)
     Derived& move_background() noexcept {
-        lv_obj_move_background(obj());
+        lv_obj_move_to_index(obj(), 0); // LVGL 9.6 dropped lv_obj_move_background()
         return *static_cast<Derived*>(this);
     }
 

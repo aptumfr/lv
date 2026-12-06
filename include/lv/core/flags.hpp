@@ -11,7 +11,7 @@
  * several OR-ed, and call those.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 
 namespace lv {

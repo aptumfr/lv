@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL focus groups (keyboard/encoder navigation)
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "objectref.hpp"
 #include "version.hpp"
 

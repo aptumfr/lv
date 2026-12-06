@@ -5,7 +5,7 @@
  * @brief RAII wrapper for LVGL draw buffers
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <utility>
 #include "../core/wrap.hpp"
 

@@ -8,7 +8,7 @@
  * which requires null-terminated strings.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <string_view>
 #include <cstring>
 #include <cstddef>

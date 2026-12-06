@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL calendar widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/objectref.hpp"
 
 namespace lv {
@@ -41,7 +41,7 @@ public:
 
     /// Set currently shown date (month/year view)
     Calendar& shown_date(uint32_t year, uint32_t month) noexcept {
-        lv_calendar_set_showed_date(m_obj, year, month);
+        set_month_shown(year, month); // generated
         return *this;
     }
 
@@ -96,12 +96,12 @@ public:
 
     /// Add header with month/year and navigation arrows
     [[nodiscard]] ObjectRef header_arrow() noexcept {
-        return ObjectRef(lv_calendar_header_arrow_create(m_obj));
+        return ObjectRef(add_header_arrow()); // generated
     }
 
     /// Add dropdown header for month/year selection
     [[nodiscard]] ObjectRef header_dropdown() noexcept {
-        return ObjectRef(lv_calendar_header_dropdown_create(m_obj));
+        return ObjectRef(add_header_dropdown()); // generated
     }
 
     // ==================== Size ====================

@@ -5,7 +5,7 @@
  * @brief LVGL version detection for conditional API support
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 /// Check if the LVGL version is at least major.minor.patch
 #ifndef LV_VERSION_AT_LEAST

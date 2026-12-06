@@ -5,7 +5,7 @@
  * @brief Wrapper for LVGL draw layers
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 namespace lv {
 

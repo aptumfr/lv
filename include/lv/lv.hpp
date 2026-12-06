@@ -41,7 +41,7 @@
  */
 
 // LVGL base
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 // Core
 #include "core/version.hpp"

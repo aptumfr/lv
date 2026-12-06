@@ -27,7 +27,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstring>
 
 namespace lv::fs {

@@ -14,7 +14,7 @@
  * lv/libs/svg_render.hpp wraps them.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstring>
 
 #if LV_USE_SVG

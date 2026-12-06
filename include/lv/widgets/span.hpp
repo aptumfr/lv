@@ -5,7 +5,7 @@
  * @brief Zero-cost wrapper for LVGL span widget
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 #include "../core/event.hpp"
 #include "../core/style.hpp"
@@ -50,7 +50,7 @@ public:
 
     /// Create a new span
     [[nodiscard]] lv_span_t* new_span() noexcept {
-        return lv_spangroup_new_span(m_obj);
+        return add_span(); // generated
     }
 
 
@@ -171,7 +171,7 @@ public:
 
     /// Refresh layout after span changes
     Spangroup& refr_mode() noexcept {
-        lv_spangroup_refr_mode(m_obj);
+        lv_spangroup_refresh(m_obj);
         return *this;
     }
 

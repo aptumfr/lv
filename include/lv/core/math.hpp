@@ -9,7 +9,7 @@
  * unavailable.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 
 namespace lv::math {

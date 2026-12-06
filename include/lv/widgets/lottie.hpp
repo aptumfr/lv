@@ -9,7 +9,7 @@
  *   #define LV_USE_LOTTIE 1
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_LOTTIE
 

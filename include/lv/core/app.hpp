@@ -7,7 +7,7 @@
  * Provides RAII initialization and main loop helpers.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstdint>
 
 #include "init.hpp" // init(), deinit(), is_initialized()

@@ -7,7 +7,7 @@
  * Provides C++ API for managing screens and transitions.
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "objectref.hpp"
 #include "anim.hpp"
 
@@ -40,21 +40,21 @@ inline ObjectRef screen_create() noexcept {
 // ==================== Screen Load Animations ====================
 
 namespace screen_anim {
-    constexpr auto none = LV_SCR_LOAD_ANIM_NONE;
-    constexpr auto over_left = LV_SCR_LOAD_ANIM_OVER_LEFT;
-    constexpr auto over_right = LV_SCR_LOAD_ANIM_OVER_RIGHT;
-    constexpr auto over_top = LV_SCR_LOAD_ANIM_OVER_TOP;
-    constexpr auto over_bottom = LV_SCR_LOAD_ANIM_OVER_BOTTOM;
-    constexpr auto move_left = LV_SCR_LOAD_ANIM_MOVE_LEFT;
-    constexpr auto move_right = LV_SCR_LOAD_ANIM_MOVE_RIGHT;
-    constexpr auto move_top = LV_SCR_LOAD_ANIM_MOVE_TOP;
-    constexpr auto move_bottom = LV_SCR_LOAD_ANIM_MOVE_BOTTOM;
-    constexpr auto fade_in = LV_SCR_LOAD_ANIM_FADE_IN;
-    constexpr auto fade_out = LV_SCR_LOAD_ANIM_FADE_OUT;
-    constexpr auto out_left = LV_SCR_LOAD_ANIM_OUT_LEFT;
-    constexpr auto out_right = LV_SCR_LOAD_ANIM_OUT_RIGHT;
-    constexpr auto out_top = LV_SCR_LOAD_ANIM_OUT_TOP;
-    constexpr auto out_bottom = LV_SCR_LOAD_ANIM_OUT_BOTTOM;
+    constexpr auto none = LV_SCREEN_LOAD_ANIM_NONE;
+    constexpr auto over_left = LV_SCREEN_LOAD_ANIM_OVER_LEFT;
+    constexpr auto over_right = LV_SCREEN_LOAD_ANIM_OVER_RIGHT;
+    constexpr auto over_top = LV_SCREEN_LOAD_ANIM_OVER_TOP;
+    constexpr auto over_bottom = LV_SCREEN_LOAD_ANIM_OVER_BOTTOM;
+    constexpr auto move_left = LV_SCREEN_LOAD_ANIM_MOVE_LEFT;
+    constexpr auto move_right = LV_SCREEN_LOAD_ANIM_MOVE_RIGHT;
+    constexpr auto move_top = LV_SCREEN_LOAD_ANIM_MOVE_TOP;
+    constexpr auto move_bottom = LV_SCREEN_LOAD_ANIM_MOVE_BOTTOM;
+    constexpr auto fade_in = LV_SCREEN_LOAD_ANIM_FADE_IN;
+    constexpr auto fade_out = LV_SCREEN_LOAD_ANIM_FADE_OUT;
+    constexpr auto out_left = LV_SCREEN_LOAD_ANIM_OUT_LEFT;
+    constexpr auto out_right = LV_SCREEN_LOAD_ANIM_OUT_RIGHT;
+    constexpr auto out_top = LV_SCREEN_LOAD_ANIM_OUT_TOP;
+    constexpr auto out_bottom = LV_SCREEN_LOAD_ANIM_OUT_BOTTOM;
 } // namespace screen_anim
 
 /**
@@ -99,27 +99,27 @@ public:
 
     /// Slide in from left
     void slide_left(uint32_t time_ms = 300) noexcept {
-        load_anim(LV_SCR_LOAD_ANIM_MOVE_LEFT, time_ms);
+        load_anim(LV_SCREEN_LOAD_ANIM_MOVE_LEFT, time_ms);
     }
 
     /// Slide in from right
     void slide_right(uint32_t time_ms = 300) noexcept {
-        load_anim(LV_SCR_LOAD_ANIM_MOVE_RIGHT, time_ms);
+        load_anim(LV_SCREEN_LOAD_ANIM_MOVE_RIGHT, time_ms);
     }
 
     /// Slide in from top
     void slide_top(uint32_t time_ms = 300) noexcept {
-        load_anim(LV_SCR_LOAD_ANIM_MOVE_TOP, time_ms);
+        load_anim(LV_SCREEN_LOAD_ANIM_MOVE_TOP, time_ms);
     }
 
     /// Slide in from bottom
     void slide_bottom(uint32_t time_ms = 300) noexcept {
-        load_anim(LV_SCR_LOAD_ANIM_MOVE_BOTTOM, time_ms);
+        load_anim(LV_SCREEN_LOAD_ANIM_MOVE_BOTTOM, time_ms);
     }
 
     /// Fade in
     void fade_in(uint32_t time_ms = 300) noexcept {
-        load_anim(LV_SCR_LOAD_ANIM_FADE_IN, time_ms);
+        load_anim(LV_SCREEN_LOAD_ANIM_FADE_IN, time_ms);
     }
 
     // ==================== State ====================
@@ -163,11 +163,11 @@ public:
     Navigator() noexcept = default;
 
     /// Push a screen onto the stack and load it
-    void push(ObjectView screen, lv_screen_load_anim_t anim = LV_SCR_LOAD_ANIM_NONE,
+    void push(ObjectView screen, lv_screen_load_anim_t anim = LV_SCREEN_LOAD_ANIM_NONE,
               uint32_t time_ms = 0) noexcept {
         if (m_depth < MAX_SCREENS) {
             m_stack[m_depth++] = screen;
-            if (anim == LV_SCR_LOAD_ANIM_NONE) {
+            if (anim == LV_SCREEN_LOAD_ANIM_NONE) {
                 lv_screen_load(screen.get());
             } else {
                 lv_screen_load_anim(screen.get(), anim, time_ms, 0, false);
@@ -181,7 +181,7 @@ public:
             m_depth--;
             ObjectView prev = m_stack[m_depth - 1];
             // Use reverse animation
-            lv_screen_load_anim(prev.get(), LV_SCR_LOAD_ANIM_MOVE_RIGHT, time_ms, 0, false);
+            lv_screen_load_anim(prev.get(), LV_SCREEN_LOAD_ANIM_MOVE_RIGHT, time_ms, 0, false);
             return true;
         }
         return false;

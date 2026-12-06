@@ -11,7 +11,7 @@
  *   lv::sysmon::show_memory();        // show memory overlay
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/object.hpp"
 
 #if LV_USE_SYSMON

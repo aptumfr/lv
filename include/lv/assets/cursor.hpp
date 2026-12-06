@@ -13,7 +13,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 namespace lv {
 

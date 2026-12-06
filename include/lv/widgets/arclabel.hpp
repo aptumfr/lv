@@ -7,7 +7,7 @@
  * Requires LV_USE_ARCLABEL enabled in lv_conf.h
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "../core/version.hpp"
 
 #if LV_USE_ARCLABEL

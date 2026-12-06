@@ -1,14 +1,21 @@
+# lv uses LVGL's current names only: its tests build without LVGL's API maps,
+# which keep older names working.
+set(LV_TEST_NO_API_MAPS LV_DISABLE_API_MAPPING)
+
 # Zero-cost assembly comparison test
 add_executable(zero_cost_test zero_cost_test.cpp)
 target_link_libraries(zero_cost_test PRIVATE lv::lv)
+target_compile_definitions(zero_cost_test PRIVATE ${LV_TEST_NO_API_MAPS})
 
 # Compile-only API smoke test (catches overload ambiguities, missing methods)
 add_executable(api_smoke_test api_smoke_test.cpp)
 target_link_libraries(api_smoke_test PRIVATE lv::lv)
+target_compile_definitions(api_smoke_test PRIVATE ${LV_TEST_NO_API_MAPS})
 
 # Runtime tests with doctest
 add_executable(lv_test lv_test.cpp)
 target_link_libraries(lv_test PRIVATE lv::lv)
+target_compile_definitions(lv_test PRIVATE ${LV_TEST_NO_API_MAPS})
 add_test(NAME lv_test COMMAND lv_test)
 
 

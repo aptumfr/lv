@@ -5,7 +5,7 @@
  * @brief Wrappers for LVGL rectangle drawing (fill, border, shadow, rect)
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include "layer.hpp"
 #include "primitives.hpp"
 

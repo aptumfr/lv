@@ -27,7 +27,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_VECTOR_GRAPHIC
 

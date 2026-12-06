@@ -28,7 +28,7 @@
  * @endcode
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 #include <cstddef>
 #include <cstdint>
 

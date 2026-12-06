@@ -11,7 +11,7 @@
  *   monkey.enable();
  */
 
-#include <lvgl.h>
+#include <lv/core/lvgl.hpp>
 
 #if LV_USE_MONKEY
 
