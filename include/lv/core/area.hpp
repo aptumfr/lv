@@ -27,7 +27,10 @@ public:
 
     [[nodiscard]] constexpr lv_area_t* get() noexcept { return &m_area; }
     [[nodiscard]] constexpr const lv_area_t* get() const noexcept { return &m_area; }
-    [[nodiscard]] constexpr operator const lv_area_t&() const noexcept { return m_area; }
+    /// A copy of the lv_area_t held (get() points at the held one). By value,
+    /// so that `const lv_area_t& r = lv::Area{...};` binds to a copy the
+    /// reference keeps alive, not into a temporary Area gone at the semicolon.
+    [[nodiscard]] constexpr operator lv_area_t() const noexcept { return m_area; }
 
     // ==================== Generated Wrappers ====================
 #include "area.gen.hpp"

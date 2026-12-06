@@ -26,7 +26,10 @@ public:
 
     [[nodiscard]] lv_matrix_t* get() noexcept { return &m_matrix; }
     [[nodiscard]] const lv_matrix_t* get() const noexcept { return &m_matrix; }
-    [[nodiscard]] operator const lv_matrix_t&() const noexcept { return m_matrix; }
+    /// A copy of the lv_matrix_t held (get() points at the held one). By value,
+    /// so that a reference bound to a temporary Matrix binds to a copy it keeps
+    /// alive, not into the Matrix gone at the end of the statement.
+    [[nodiscard]] operator lv_matrix_t() const noexcept { return m_matrix; }
 
     // ==================== Generated Wrappers ====================
 #include "matrix.gen.hpp"

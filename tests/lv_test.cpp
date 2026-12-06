@@ -1931,6 +1931,18 @@ TEST_CASE("an owning Timer keeps its timer after a finite repeat count, set thro
     CHECK_FALSE(timer_exists(raw)); // the owner deleted it, once
 }
 
+TEST_CASE("Area and Matrix convert to a copy of their struct, safe from a temporary") {
+    const lv_area_t bounds = lv::Area{0, 0, 9, 9};
+    CHECK(bounds.x2 == 9);
+    const lv_area_t& kept = lv::Area{1, 2, 3, 4}; // a copy, kept alive by the reference
+    CHECK(kept.y2 == 4);
+    lv::Area named{5, 5, 6, 6};
+    CHECK(named.get()->x1 == 5);                  // the held struct itself
+    lv::Matrix m;
+    const lv_matrix_t& mk = lv::Matrix{};         // a copy too
+    CHECK(mk.m[0][0] == m.get()->m[0][0]);
+}
+
 TEST_CASE("GroupRef adds and focuses in a group it does not own, which outlives it") {
     LvglFixture lv;
     lv::Group group;
