@@ -414,7 +414,11 @@ Destroying a mounted component deletes its root, but does **not** call
 `on_unmount()`: by the time the base class's destructor runs, the derived
 class and its members are already destroyed, and the hook could only touch
 dead objects. A component whose cleanup must also happen when it is destroyed
-calls `unmount()` in its own destructor, while its members are still alive:
+calls `unmount()` in its own destructor, while its members are still alive.
+The same goes for the application's own `LV_EVENT_DELETE` callbacks on the
+root or its children: deleting the root at destruction still sends them, so if
+one reaches into the component's members, the destructor must call `unmount()`
+first:
 
 ```cpp
 class Clock : public lv::Component<Clock> {

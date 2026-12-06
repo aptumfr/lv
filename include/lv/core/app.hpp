@@ -48,7 +48,9 @@ inline constexpr uint32_t max_idle_wait_ms = LV_DEF_REFR_PERIOD;
 
 /// How long to sleep after lv_timer_handler() returned `next_ms`: no longer
 /// than max_idle_wait_ms, also when no timer is ready (LV_NO_TIMER_READY,
-/// 0xFFFFFFFF), so input and run_with()'s callback keep being served.
+/// 0xFFFFFFFF), so input and run_with()'s callback keep being served. The
+/// cost: an idle UI still wakes once a refresh period; a loop that must sleep
+/// longer waits on its own events instead of these helpers.
 [[nodiscard]] constexpr uint32_t idle_wait_ms(uint32_t next_ms) noexcept {
     return next_ms < max_idle_wait_ms ? next_ms : max_idle_wait_ms;
 }
@@ -139,7 +141,8 @@ class InitGuard {
 
 public:
     /// Initializes LVGL unless it already is (an outer guard, the application):
-    /// then this guard leaves it as it is, at both ends.
+    /// then this guard leaves it as it is, at both ends. The guard that
+    /// initialized LVGL must outlive the guards and the code that use it.
     InitGuard() noexcept : m_initialized(!lv_is_initialized()) {
         if (m_initialized)
             lv_init();
