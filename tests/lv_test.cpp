@@ -2193,3 +2193,14 @@ TEST_CASE("Line keeps the precise points it is given") {
     line.del();
 }
 
+TEST_CASE("Object::reset with its own object keeps it, and deletes it once at the end") {
+    LvglFixture lv;
+    const uint32_t before = lv::ref(lv.screen()).child_count();
+    {
+        lv::Object obj(lv.screen());
+        obj.reset(obj.get());
+        CHECK(lv::ref(lv.screen()).child_count() == before + 1); // still there
+        CHECK(obj.get() != nullptr);
+    }
+    CHECK(lv::ref(lv.screen()).child_count() == before);         // deleted once
+}

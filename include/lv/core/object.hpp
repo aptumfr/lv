@@ -480,6 +480,8 @@ public:
 
     /// Reset to manage a different object (deletes current if any)
     void reset(lv_obj_t* obj = nullptr) noexcept {
+        if (obj == m_obj)
+            return; // its own object: deleting it would keep a freed pointer
         if (m_obj) {
             lv_obj_delete(m_obj);
         }
