@@ -2165,3 +2165,16 @@ TEST_CASE("a component's destructor deletes its root without calling on_unmount 
     CHECK(g_unmounts == 2);                                  // none from ~ScreenComponent
 }
 
+TEST_CASE("a nested InitGuard leaves LVGL to whoever initialized it") {
+    LvglFixture lv;                                          // LVGL already initialized
+    { lv::InitGuard inner; }
+    CHECK(lv::is_initialized());
+}
+
+TEST_CASE("the loop helpers sleep no longer than one refresh period, also when no timer is ready") {
+    static_assert(lv::detail::idle_wait_ms(LV_NO_TIMER_READY) == lv::detail::max_idle_wait_ms);
+    static_assert(lv::detail::idle_wait_ms(0) == 0);
+    static_assert(lv::detail::idle_wait_ms(5) == (5 < LV_DEF_REFR_PERIOD ? 5 : LV_DEF_REFR_PERIOD));
+    CHECK(lv::detail::max_idle_wait_ms == LV_DEF_REFR_PERIOD);
+}
+
