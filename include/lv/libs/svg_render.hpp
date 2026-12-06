@@ -14,6 +14,18 @@
 
 #if LV_USE_SVG
 
+namespace lv::svg::c {
+// As in svg.hpp: LVGL's private lv_svg_render.h has no extern "C" either.
+extern "C" {
+void                 lv_svg_render_init(const lv_svg_render_hal_t* hal);
+lv_svg_render_obj_t* lv_svg_render_create(const lv_svg_node_t* svg_doc);
+void                 lv_svg_render_delete(lv_svg_render_obj_t* render);
+uint32_t             lv_svg_render_get_size(const lv_svg_render_obj_t* render);
+lv_result_t          lv_svg_render_get_viewport_size(const lv_svg_render_obj_t* render, float* width, float* height);
+void                 lv_draw_svg_render(lv_draw_vector_dsc_t* dsc, const lv_svg_render_obj_t* render);
+}
+} // namespace lv::svg::c
+
 namespace lv::svg {
 
 /**
@@ -29,7 +41,7 @@ class RenderObj {
 public:
     /// Create render object from an SVG DOM tree
     explicit RenderObj(const Node& doc) noexcept
-        : m_render(lv_svg_render_create(doc.get())) {}
+        : m_render(c::lv_svg_render_create(doc.get())) {}
 
     /// Adopt an existing render object
     struct adopt_t {};
@@ -37,7 +49,7 @@ public:
     RenderObj(adopt_t, lv_svg_render_obj_t* render) noexcept : m_render(render) {}
 
     ~RenderObj() noexcept {
-        if (m_render) lv_svg_render_delete(m_render);
+        if (m_render) c::lv_svg_render_delete(m_render);
     }
 
     // Move-only
@@ -50,7 +62,7 @@ public:
 
     RenderObj& operator=(RenderObj&& other) noexcept {
         if (this != &other) {
-            if (m_render) lv_svg_render_delete(m_render);
+            if (m_render) c::lv_svg_render_delete(m_render);
             m_render = other.m_render;
             other.m_render = nullptr;
         }
@@ -61,17 +73,17 @@ public:
 
     /// Get total memory size of render objects
     [[nodiscard]] uint32_t size() const noexcept {
-        return lv_svg_render_get_size(m_render);
+        return c::lv_svg_render_get_size(m_render);
     }
 
     /// Get SVG viewport dimensions
     [[nodiscard]] bool viewport_size(float& width, float& height) const noexcept {
-        return lv_svg_render_get_viewport_size(m_render, &width, &height) == LV_RESULT_OK;
+        return c::lv_svg_render_get_viewport_size(m_render, &width, &height) == LV_RESULT_OK;
     }
 
     /// Render to a vector graphics descriptor
     void draw(lv_draw_vector_dsc_t* dsc) const noexcept {
-        lv_draw_svg_render(dsc, m_render);
+        c::lv_draw_svg_render(dsc, m_render);
     }
 
     /// Get underlying render object pointer
@@ -84,7 +96,7 @@ public:
 
 /// Initialize SVG renderer with HAL callbacks
 inline void init(const lv_svg_render_hal_t* hal) noexcept {
-    lv_svg_render_init(hal);
+    c::lv_svg_render_init(hal);
 }
 
 static_assert(sizeof(RenderObj) == sizeof(void*), "svg::RenderObj must be pointer-sized");

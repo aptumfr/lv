@@ -30,3 +30,9 @@ if(Python3_Interpreter_FOUND AND _lv_lvgl_dir)
     # Skipped on an LVGL other than the one the headers come from.
     set_tests_properties(lv_generated_up_to_date PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+
+# lv's wrappers of LVGL functions whose headers lack extern "C" link even when
+# LVGL is included first (it only has to link: nothing runs).
+add_executable(include_order_test include_order_test.cpp)
+target_link_libraries(include_order_test PRIVATE lv::lv)
+add_test(NAME include_order_test COMMAND include_order_test)

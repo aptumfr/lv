@@ -19,6 +19,19 @@
 
 #if LV_USE_SVG
 
+namespace lv::svg::c {
+// LVGL's SVG functions, declared here with C linkage. LVGL 9.6's lv_svg.h
+// declares them without extern "C", so whether a file that includes it first
+// (an application including <lvgl.h> before lv, a precompiled header) sees them
+// as C or C++ depends on that file; these declarations name the C symbols
+// whatever was included before.
+extern "C" {
+lv_svg_node_t* lv_svg_load_data(const char* svg_data, uint32_t data_len);
+void           lv_svg_node_delete(lv_svg_node_t* node);
+void           lv_draw_svg(lv_layer_t* layer, const lv_svg_node_t* svg_doc);
+}
+} // namespace lv::svg::c
+
 namespace lv::svg {
 
 /**
@@ -34,11 +47,11 @@ class Node {
 public:
     /// Parse SVG data into a DOM tree
     Node(const char* svg_data, uint32_t data_len) noexcept
-        : m_node(lv_svg_load_data(svg_data, data_len)) {}
+        : m_node(c::lv_svg_load_data(svg_data, data_len)) {}
 
     /// Parse SVG data (null-terminated string, auto-computes length)
     explicit Node(const char* svg_data) noexcept
-        : m_node(svg_data ? lv_svg_load_data(svg_data, static_cast<uint32_t>(std::strlen(svg_data))) : nullptr) {}
+        : m_node(svg_data ? c::lv_svg_load_data(svg_data, static_cast<uint32_t>(std::strlen(svg_data))) : nullptr) {}
 
     /// Adopt an existing node
     struct adopt_t {};
@@ -46,7 +59,7 @@ public:
     Node(adopt_t, lv_svg_node_t* node) noexcept : m_node(node) {}
 
     ~Node() noexcept {
-        if (m_node) lv_svg_node_delete(m_node);
+        if (m_node) c::lv_svg_node_delete(m_node);
     }
 
     // Move-only
@@ -59,7 +72,7 @@ public:
 
     Node& operator=(Node&& other) noexcept {
         if (this != &other) {
-            if (m_node) lv_svg_node_delete(m_node);
+            if (m_node) c::lv_svg_node_delete(m_node);
             m_node = other.m_node;
             other.m_node = nullptr;
         }
@@ -78,7 +91,7 @@ public:
 
 /// Draw an SVG document directly to a layer (convenience, parses + renders)
 inline void draw(lv_layer_t* layer, const Node& doc) noexcept {
-    lv_draw_svg(layer, doc.get());
+    c::lv_draw_svg(layer, doc.get());
 }
 
 } // namespace lv::svg
