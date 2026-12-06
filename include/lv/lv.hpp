@@ -48,8 +48,8 @@
 #include "core/constants.hpp"
 #include "core/object.hpp"
 #include "core/obj_class.gen.hpp" // advanced public class creation/initialization
-#include "core/area.gen.hpp"      // lv::areas: LVGL's area functions (lv::area() makes one)
-#include "core/matrix.gen.hpp"    // lv::matrix: LVGL's matrix functions (LV_USE_MATRIX)
+#include "core/area.hpp"          // lv::Area
+#include "core/matrix.hpp"        // lv::Matrix (LV_USE_MATRIX)
 #include "core/event.hpp"
 #include "core/style.hpp"
 #include "core/objectref.hpp"

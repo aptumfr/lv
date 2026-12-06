@@ -485,6 +485,22 @@ lv::style_ref(&ring).init().outline_width(2).outline_opa(LV_OPA_COVER);
 `StyleRef`'s setters are named as `Style`'s (`opa()`, `outline_width()`), and
 `StyleRef::init()` / `reset()` initialise or clear the storage when you ask.
 
+### Areas and matrices
+
+`lv::Area` and `lv::Matrix` hold LVGL's `lv_area_t` and `lv_matrix_t` by value,
+with LVGL's `lv_area_*` and `lv_matrix_*` functions as methods. They convert to
+the C structs wherever LVGL wants one. (`lv::area(x1, y1, x2, y2)` returns a
+plain `lv_area_t`.)
+
+```cpp
+lv::Area a{0, 0, 99, 49};
+a.move(10, 10).set_width(50);
+int32_t w = a.get_width();                    // 50
+
+lv::Matrix m;                                 // starts as the identity
+m.translate(20, 0).rotate(45);
+```
+
 ### Wrapping existing objects
 
 To wrap an existing `lv_obj_t*` pointer into a typed widget:

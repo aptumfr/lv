@@ -100,6 +100,8 @@ PREFIX_MAP: dict[str, tuple[str, str, bool]] = {
     "lv_subject":       ("State",         "core/state.hpp",            False),
     "lv_event_dsc":     ("EventDsc",      "core/event.hpp",            False),
     "lv_event":         ("Event",         "core/event.hpp",            False),
+    "lv_area":          ("Area",          "core/area.hpp",             False),
+    "lv_matrix":        ("Matrix",        "core/matrix.hpp",           False),
     "lv_font":          ("Font",          "core/font.hpp",             False),
 }
 
@@ -115,7 +117,7 @@ REF_TARGETS: dict[str, tuple[str, str, str, str]] = {
 
 # Classes for which only their own body counts as wrapping a function (a
 # helper elsewhere calling it does not give the class the method).
-CLASS_SCOPE = {"EventDsc"}
+CLASS_SCOPE = {"EventDsc", "Area", "Matrix"}
 
 # Classes holding a pointer to const: functions that change what they point to
 # are not their methods.
@@ -134,9 +136,6 @@ MIXIN_SCOPE: dict[str, list[str]] = {
 NAMESPACE_MAP = {
     "lv_obj_class": ("lv::obj_class", "core/obj_class.gen.hpp"),
     "lv_draw": ("lv::draw", "draw/api.gen.hpp"),
-    # lv::area() already makes an lv_area_t: its functions are lv::areas::...
-    "lv_area": ("lv::areas", "core/area.gen.hpp"),
-    "lv_matrix": ("lv::matrix", "core/matrix.gen.hpp"),
 }
 
 # Generated files of classes that share a header with another class, which
@@ -161,6 +160,8 @@ SELF_EXPR: dict[str, str] = {
     "State":         "&m_subject",
     "Event":         "m_event",
     "EventDsc":      "m_dsc",
+    "Area":          "&m_area",
+    "Matrix":        "&m_matrix",
     "Font":          "m_font",
     "TimerRef":      "m_timer",
     "GroupRef":      "m_group",
@@ -760,6 +761,8 @@ def _expected_self_types(prefix: str) -> list[str]:
         "lv_subject": ["lv_subject_t"],
         "lv_event": ["lv_event_t"],
         "lv_event_dsc": ["lv_event_dsc_t"],
+        "lv_area": ["lv_area_t"],
+        "lv_matrix": ["lv_matrix_t"],
         "lv_font": ["lv_font_t"],
     }
     # Widgets all use lv_obj_t

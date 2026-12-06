@@ -37,9 +37,9 @@ setters are named as `lv::Style`'s hand-written ones (`opa()`, not
 Public drawing functions not covered by handwritten wrappers are emitted in
 `lv::draw`, through `draw/api.gen.hpp`, included by `<lv/draw/draw.hpp>`.
 Public class-descriptor operations are emitted in `lv::obj_class`, through
-`core/obj_class.gen.hpp`, and area and matrix functions in `lv::areas` and
-`lv::matrix` (`core/area.gen.hpp`, `core/matrix.gen.hpp`), all included by
-`<lv/lv.hpp>`. Event descriptors get methods on `lv::EventDsc`.
+`core/obj_class.gen.hpp`, included by `<lv/lv.hpp>`. Event descriptors get
+methods on `lv::EventDsc`, areas on `lv::Area` and matrices on `lv::Matrix`
+(value classes holding the LVGL struct).
 
 These namespace functions forward the C API without taking ownership. In
 particular, `lv::obj_class::create_obj()` returns a raw pointer and

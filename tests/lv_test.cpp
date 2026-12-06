@@ -2016,15 +2016,23 @@ TEST_CASE("small helpers: class_of, selector parts, ticks, initialised") {
     obj.del();
 }
 
-TEST_CASE("generated area and matrix functions") {
-    lv_area_t a{10, 20, 59, 49};
-    CHECK(lv::areas::get_width(&a) == 50);
-    CHECK(lv::areas::get_height(&a) == 30);
-    lv_matrix_t m;
-    lv::matrix::identity(&m);
-    CHECK(lv::matrix::is_identity(&m));
-    lv::matrix::translate(&m, 5, 0);
-    CHECK_FALSE(lv::matrix::is_identity(&m));
+TEST_CASE("lv::Area and lv::Matrix hold LVGL's structs, with its functions as methods") {
+    lv::Area a{10, 20, 59, 49};
+    CHECK(a.get_width() == 50);
+    CHECK(a.get_height() == 30);
+    a.move(5, 0).set_width(10);
+    const lv_area_t& raw = a;
+    CHECK(raw.x1 == 15);
+    CHECK(raw.x2 == 24);
+    lv::Area from_raw = lv::area(0, 0, 9, 9);   // from a plain lv_area_t
+    CHECK(from_raw.get_size() == 100);
+    static_assert(sizeof(lv::Area) == sizeof(lv_area_t));
+
+    lv::Matrix m;                                // the identity
+    CHECK(m.is_identity());
+    m.translate(5, 0);
+    CHECK_FALSE(m.is_identity());
+    CHECK(m.is_identity_or_translation());
 }
 
 TEST_CASE("draw::line takes LVGL's own descriptor") {
