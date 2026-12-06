@@ -402,6 +402,32 @@ private:
 };
 ```
 
+### Lifecycle
+
+A component may define two hooks, called by the base class:
+
+- `void on_mount()` runs after `mount()` (or `mount_screen()`) has built the root.
+- `void on_unmount()` runs when `unmount()` (or `unmount_screen()`) is called,
+  before the root is deleted: the place to stop timers or unsubscribe.
+
+Destroying a mounted component deletes its root, but does **not** call
+`on_unmount()`: by the time the base class's destructor runs, the derived
+class and its members are already destroyed, and the hook could only touch
+dead objects. A component whose cleanup must also happen when it is destroyed
+calls `unmount()` in its own destructor, while its members are still alive:
+
+```cpp
+class Clock : public lv::Component<Clock> {
+    lv::Timer m_tick{};
+
+public:
+    ~Clock() { unmount(); }                  // on_unmount() runs here, m_tick still alive
+
+    lv::ObjectView build(lv::ObjectView parent);
+    void on_unmount() { m_tick.del(); }      // stops it (del() is safe on an empty Timer)
+};
+```
+
 ---
 
 ## Screen Navigation

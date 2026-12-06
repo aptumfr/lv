@@ -22,7 +22,10 @@ namespace lv {
  * Features:
  * - Zero virtual call overhead (CRTP static dispatch)
  * - Component lookup via event-descriptor scanning (no user_data collision)
- * - Mount/unmount lifecycle management
+ * - Mount/unmount lifecycle management: on_mount() after mount(), on_unmount()
+ *   on unmount(); destroying a mounted component deletes its root without
+ *   on_unmount() (its members are gone by then): call unmount() in the derived
+ *   destructor when cleanup must run at destruction too
  * - user_data() on component roots is freely usable by application code
  *
  * Size: sizeof(void*) = 8 bytes on 64-bit (just the root pointer)
