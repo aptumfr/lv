@@ -457,21 +457,29 @@ tree.
 Timers, focus groups and styles each have an owning class and a non-owning
 handle, as objects have `Object` and `ObjectRef`:
 
-| Owner (deletes / resets when it goes) | Handle (never deletes, unless `del()`) | Get a handle |
+| Owner (deletes / resets when it goes) | Borrowed handle (never deletes) | Get a handle |
 |---|---|---|
 | `lv::Timer` | `lv::TimerRef` | `lv::timer_ref(lv_timer_t*)`, or from a `Timer&` |
 | `lv::Group` | `lv::GroupRef` | `lv::group_ref(lv_group_t*)`, or from a `Group&` |
 | `lv::Style` | `lv::StyleRef` | `lv::style_ref(lv_style_t*)`, or from a `Style&` |
 
 Use the handle for what your code does not own: LVGL's default group, an
-object's group, a timer that deletes itself in its callback, a style kept in a
-static or a C struct. Handles are pointer-sized and copyable; their methods are
-generated from LVGL's headers (`scripts/gen_wrappers.py`), so every public
-timer, group and style function is there.
+object's group, a timer created elsewhere, a style kept in a static or a C
+struct. Handles are pointer-sized and copyable; their methods are generated
+from LVGL's headers (`scripts/gen_wrappers.py`), so the public timer, group and
+style functions are there, except those that decide when the object is
+deleted. A handle may point at a timer or group an owner holds, so it has no
+`del()`, and `TimerRef` cannot turn on LVGL's auto-delete: deleting is the
+owner's (`lv::Timer::del()` or its destructor, `lv::Group`'s destructor).
 
-To create a timer you do not own (one LVGL deletes after its repeat count, or
-that deletes itself in its callback), use `lv::timer_create(cb, period_ms,
-user_data)`, which returns a `TimerRef`.
+An owning `lv::Timer` turns LVGL's auto-delete off: after a finite repeat count
+its timer pauses and stays until the `Timer` deletes it. `Timer::release()`
+gives the timer up and turns auto-delete back on.
+
+To create a timer nobody owns, use `lv::timer_create(cb, period_ms,
+user_data)`, which returns a `TimerRef`. LVGL's auto-delete stays on: LVGL
+deletes the timer once a finite repeat count runs out. To delete one earlier
+(from its own callback, say), call `lv_timer_delete()` on it.
 
 ```cpp
 lv::timer_create(on_tick, 0, ctx).set_repeat_count(1);   // runs once, then LVGL deletes it

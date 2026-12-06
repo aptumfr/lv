@@ -78,9 +78,14 @@ public:
     /// move-assign later once you know the callback and period.
     constexpr Timer() noexcept : m_timer(nullptr), m_owned(false) {}
 
-    /// Create timer with callback and period
+    /// Create timer with callback and period.
+    /// LVGL's auto-delete is off: after a finite repeat count the timer pauses
+    /// and stays, so only this Timer deletes it (del(), or its destructor).
     Timer(lv_timer_cb_t cb, uint32_t period_ms, void* user_data = nullptr) noexcept
-        : m_timer(lv_timer_create(cb, period_ms, user_data)), m_owned(true) {}
+        : m_timer(lv_timer_create(cb, period_ms, user_data)), m_owned(true) {
+        if (m_timer)
+            lv_timer_set_auto_delete(m_timer, false);
+    }
 
     /// Wrap existing timer (non-owning).
     /// @deprecated Use lv::timer_ref(raw) / lv::TimerRef instead — TimerRef
@@ -177,12 +182,11 @@ public:
         return *this;
     }
 
-    /// Run once then stop (Timer stays in control of deletion)
-    /// LVGL's auto-delete is disabled so the RAII destructor handles cleanup.
-    /// The timer is paused after firing — safe to destroy at any time.
+    /// Run once then stop (Timer stays in control of deletion: LVGL's
+    /// auto-delete is off). The timer is paused after firing — safe to destroy
+    /// at any time.
     Timer& once() noexcept {
         lv_timer_set_repeat_count(m_timer, 1);
-        lv_timer_set_auto_delete(m_timer, false);
         return *this;
     }
 
@@ -232,9 +236,14 @@ public:
         }
     }
 
-    /// Release ownership (timer won't be deleted in destructor)
+    /// Release ownership: this Timer no longer deletes it. LVGL's auto-delete
+    /// is turned back on, as for a timer from lv::timer_create(): LVGL deletes
+    /// it once a finite repeat count runs out (an infinite one runs until
+    /// someone deletes it).
     [[nodiscard]] lv_timer_t* release() noexcept {
         m_owned = false;
+        if (m_timer)
+            lv_timer_set_auto_delete(m_timer, true);
         return m_timer;
     }
 
@@ -307,12 +316,13 @@ public:
     }
 
     // ==================== Generated Wrappers ====================
-    // LVGL's timer functions; del() deletes the timer (no ownership changes hands).
+    // LVGL's timer functions, except deletion and auto-delete: an owner's.
 #include "timer_ref.gen.hpp"
 };
 
-/// Create a timer calling `cb` every `period_ms`, not owned: LVGL deletes it
-/// after its repeat count runs out, or del() does (lv::Timer owns one instead).
+/// Create a timer calling `cb` every `period_ms`, owned by nobody: LVGL deletes
+/// it once a finite repeat count runs out (its auto-delete stays on), or
+/// lv_timer_delete() does. lv::Timer owns one instead.
 inline TimerRef timer_create(lv_timer_cb_t cb, uint32_t period_ms, void* user_data = nullptr) noexcept {
     return TimerRef(lv_timer_create(cb, period_ms, user_data));
 }

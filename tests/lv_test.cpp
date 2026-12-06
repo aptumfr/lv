@@ -1881,21 +1881,54 @@ TEST_CASE("Style::report_change restyles the objects using the style, report_all
 // Non-owning handles: TimerRef, GroupRef, StyleRef
 // ============================================================
 
-TEST_CASE("TimerRef::set_repeat_count and del act on a timer it does not own") {
+namespace {
+bool timer_exists(lv_timer_t* timer) {
+    for (lv_timer_t* t = lv_timer_get_next(nullptr); t; t = lv_timer_get_next(t))
+        if (t == timer)
+            return true;
+    return false;
+}
+template<typename T> concept has_del = requires(T t) { t.del(); };
+template<typename T> concept has_set_auto_delete = requires(T t) { t.set_auto_delete(true); };
+} // namespace
+
+// A borrowed handle may point at what an owner still holds: deleting is the owner's.
+static_assert(!has_del<lv::TimerRef>, "TimerRef must not delete a timer it borrows");
+static_assert(!has_del<lv::GroupRef>, "GroupRef must not delete a group it borrows");
+static_assert(!has_set_auto_delete<lv::TimerRef>, "TimerRef must not let LVGL delete a timer an owner holds");
+static_assert(has_del<lv::Timer>, "the owning Timer deletes its timer");
+
+TEST_CASE("TimerRef sets a repeat count on a timer it does not own; LVGL deletes a released one") {
     LvglFixture lv;
     static int runs = 0;
     runs = 0;
-    lv_timer_t* raw = lv::Timer([](lv_timer_t*) { ++runs; }, 0, nullptr).release();
+    lv_timer_t* raw = lv::Timer([](lv_timer_t*) { ++runs; }, 0, nullptr).release(); // auto-delete back on
     lv::timer_ref(raw).set_repeat_count(1);
     lv::timer_handler();
     lv::timer_handler();
-    CHECK(runs == 1); // repeat 1: ran once, then LVGL deleted it
+    CHECK(runs == 1);
+    CHECK_FALSE(timer_exists(raw)); // repeat 1: ran once, then LVGL deleted it
     lv_timer_t* other = lv::Timer([](lv_timer_t*) { ++runs; }, 1000, nullptr).release();
-    lv_timer_t* next  = nullptr;
-    lv::timer_ref(other).del();
-    for (lv_timer_t* t = lv_timer_get_next(nullptr); t; t = lv_timer_get_next(t))
-        next = t == other ? t : next;
-    CHECK(next == nullptr); // deleted
+    CHECK(timer_exists(other));
+    lv_timer_delete(other); // released: deleting it is the caller's
+    CHECK_FALSE(timer_exists(other));
+}
+
+TEST_CASE("an owning Timer keeps its timer after a finite repeat count, set through a TimerRef too") {
+    LvglFixture lv;
+    static int runs = 0;
+    runs = 0;
+    lv_timer_t* raw = nullptr;
+    {
+        lv::Timer owner([](lv_timer_t*) { ++runs; }, 0, nullptr);
+        raw = owner.get();
+        lv::timer_ref(owner).set_repeat_count(1); // LVGL would delete it after the run, auto-delete on
+        lv::timer_handler();
+        lv::timer_handler();
+        CHECK(runs == 1);
+        CHECK(timer_exists(raw)); // paused, still the owner's
+    }
+    CHECK_FALSE(timer_exists(raw)); // the owner deleted it, once
 }
 
 TEST_CASE("GroupRef adds and focuses in a group it does not own, which outlives it") {

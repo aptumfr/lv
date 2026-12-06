@@ -6,11 +6,6 @@ GroupRef& add_obj(lv_obj_t * obj) noexcept {
     return *this;
 }
 
-GroupRef& del() noexcept {
-    lv_group_delete(m_group);
-    return *this;
-}
-
 GroupRef& focus_freeze(bool en) noexcept {
     lv_group_focus_freeze(m_group, en);
     return *this;

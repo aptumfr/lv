@@ -180,7 +180,7 @@ static_assert(sizeof(Group) == sizeof(void*),
  * @brief Non-owning, copyable group handle
  *
  * For a group your code does not own (LVGL's default group, an object's group):
- * it never deletes it, unless del() is called.
+ * it never deletes it (lv::Group's destructor does, for a group it owns).
  */
 class GroupRef {
     lv_group_t* m_group;

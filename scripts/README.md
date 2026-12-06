@@ -31,7 +31,8 @@ does not hide a method every object should have. Timers, groups and styles
 also get their methods on non-owning handles (`TimerRef`, `GroupRef`,
 `StyleRef`, in `REF_TARGETS`), where only the handle's own class body counts:
 an owning class's methods (`Timer::del`) are not the handle's. A handle never
-deletes what it points to unless `del()` is called. `StyleRef`'s property
+deletes what it points to: deletion (`lv_timer_delete`, `lv_group_delete`) and
+`TimerRef::set_auto_delete` are left to the owning classes. `StyleRef`'s property
 setters are named as `lv::Style`'s hand-written ones (`opa()`, not
 `set_opa()`).
 Public drawing functions not covered by handwritten wrappers are emitted in

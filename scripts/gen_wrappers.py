@@ -119,6 +119,14 @@ REF_TARGETS: dict[str, tuple[str, str, str, str]] = {
 # helper elsewhere calling it does not give the class the method).
 CLASS_SCOPE = {"EventDsc", "Area", "Matrix"}
 
+# Functions a non-owning handle does not get, though its owning class may: they
+# decide when the object is deleted, which is its owner's to say.
+REF_SKIP: dict[str, set[str]] = {
+    # LVGL deleting a timer after its repeat count would leave an owning
+    # lv::Timer (which turns it off) holding a deleted timer.
+    "TimerRef": {"lv_timer_set_auto_delete"},
+}
+
 # Classes holding a pointer to const: functions that change what they point to
 # are not their methods.
 CONST_SELF = {"Font"}
@@ -960,6 +968,8 @@ def run(args: argparse.Namespace) -> int:
         mod = modules.setdefault(key, ModuleInfo(class_name=class_name, hpp_path=hpp_path, is_mixin=False))
         mod.total_c_funcs += 1
         reason = should_skip_func(func, skip_set, scan_class_calls(LV_WRAPPER, hpp_path, class_name))
+        if not reason and func.name in REF_SKIP.get(class_name, set()):
+            reason = "decides when its object is deleted: its owner's to say"
         name = None if reason else cpp_method_name(func.name, prefix, rename_map)
         # Style properties are set as lv::Style's hand-written setters are
         # named: style_ref(s).opa(v), as Style().opa(v).

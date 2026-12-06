@@ -17,8 +17,9 @@ skip:
   # An event callback that frees an event's user data, registered with
   # lv_obj_add_event_cb: not something done to an event.
   - lv_event_free_user_data_cb
-rename:
-  # `delete` is a C++ keyword: the non-owning handles' deletion is del(), as
-  # the owning classes'.
-  lv_timer_delete: del
-  lv_group_delete: del
+  # Deletion belongs to what owns the timer or group (lv::Timer::del(), lv::Group's
+  # destructor): a borrowed TimerRef or GroupRef may point at one an owner
+  # still holds, which would then delete it again.
+  - lv_timer_delete
+  - lv_group_delete
+rename: {}
