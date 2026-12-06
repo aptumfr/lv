@@ -239,11 +239,13 @@ public:
     /// Release ownership: this Timer no longer deletes it. LVGL's auto-delete
     /// is turned back on, as for a timer from lv::timer_create(): LVGL deletes
     /// it once a finite repeat count runs out (an infinite one runs until
-    /// someone deletes it).
+    /// someone deletes it). Only a Timer that owns its timer does so, and only
+    /// on its first release(): a later one, or one on a Timer that never owned
+    /// it, leaves the timer alone.
     [[nodiscard]] lv_timer_t* release() noexcept {
-        m_owned = false;
-        if (m_timer)
+        if (m_owned && m_timer)
             lv_timer_set_auto_delete(m_timer, true);
+        m_owned = false;
         return m_timer;
     }
 

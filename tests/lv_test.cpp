@@ -2085,3 +2085,32 @@ TEST_CASE("draw::line takes LVGL's own descriptor") {
     void (*from_dsc)(lv_layer_t*, const lv_draw_line_dsc_t&) = &lv::draw::line;
     CHECK(from_dsc != nullptr);
 }
+
+TEST_CASE("Timer::release() turns auto-delete on only for a timer it owned, and only once") {
+    LvglFixture lv;
+    static int runs = 0;
+    runs = 0;
+    lv::Timer owner([](lv_timer_t*) { ++runs; }, 0, nullptr);
+    {
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+        lv::Timer borrowed(owner.get()); // the deprecated non-owning constructor
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+        (void)borrowed.release();        // must leave owner's timer alone
+        (void)borrowed.release();
+    }
+    lv::timer_ref(owner).set_repeat_count(1);
+    lv::timer_handler();
+    lv::timer_handler();
+    CHECK(runs == 1);
+    CHECK(timer_exists(owner.get())); // still the owner's: LVGL did not delete it
+
+    lv_timer_t* raw = owner.release(); // the owner's first release turns it on
+    (void)owner.release();             // a second one leaves it alone
+    CHECK(timer_exists(raw));          // paused, its count spent: delete it here
+    lv_timer_delete(raw);
+}
