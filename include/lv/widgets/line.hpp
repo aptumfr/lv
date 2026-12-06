@@ -45,12 +45,18 @@ public:
         return *this;
     }
 
-    /// Set points from lv_point_t array
+#if !LV_USE_FLOAT
+    /// Set points from an lv_point_t array (must remain valid while the line
+    /// exists). Only without LV_USE_FLOAT, where lv_point_t and
+    /// lv_point_precise_t are the same integer pairs: with floats, a cast would
+    /// read integers as floats, and LVGL keeps the pointer, so no converted copy
+    /// could be made either. Pass lv_point_precise_t points then.
     Line& points(const lv_point_t* point_array, uint32_t point_count) noexcept {
-        // Note: lv_point_t and lv_point_precise_t may differ based on LV_USE_FLOAT
+        static_assert(sizeof(lv_point_t) == sizeof(lv_point_precise_t));
         lv_line_set_points(m_obj, reinterpret_cast<const lv_point_precise_t*>(point_array), point_count);
         return *this;
     }
+#endif
 
     // ==================== Appearance ====================
 
