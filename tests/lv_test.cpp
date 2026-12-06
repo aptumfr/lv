@@ -2178,10 +2178,8 @@ TEST_CASE("the loop helpers sleep no longer than one refresh period, also when n
     CHECK(lv::detail::max_idle_wait_ms == LV_DEF_REFR_PERIOD);
 }
 
-#if LV_USE_FLOAT
 template<typename L> concept takes_int_points = requires(L l, const lv_point_t* p) { l.points(p, 1u); };
-static_assert(!takes_int_points<lv::Line>, "with floats, integer points would be read as floats");
-#endif
+static_assert(!takes_int_points<lv::Line>, "lv_point_t is not lv_point_precise_t, whatever their sizes");
 
 TEST_CASE("Line keeps the precise points it is given") {
     LvglFixture lv;
