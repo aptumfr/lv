@@ -2114,3 +2114,54 @@ TEST_CASE("Timer::release() turns auto-delete on only for a timer it owned, and 
     CHECK(timer_exists(raw));          // paused, its count spent: delete it here
     lv_timer_delete(raw);
 }
+
+// ============================================================
+// Lifetimes: components, guards, loop waits, lines, Object::reset
+// ============================================================
+
+namespace {
+int g_unmounts = 0;
+
+struct Panel : lv::Component<Panel> {
+    std::string name{"a panel whose name is long enough to live on the heap"};
+    lv::ObjectView build(lv::ObjectView parent) { return lv::obj_create(parent); }
+    void on_unmount() { ++g_unmounts; name += "!"; } // uses a member: only while alive
+};
+
+struct PanelUnmountsItself : lv::Component<PanelUnmountsItself> {
+    std::string name{"another panel whose name is long enough to live on the heap"};
+    lv::ObjectView build(lv::ObjectView parent) { return lv::obj_create(parent); }
+    void on_unmount() { ++g_unmounts; name += "!"; }
+    ~PanelUnmountsItself() { unmount(); } // members alive: the hook may run here
+};
+
+struct Page : lv::ScreenComponent<Page> {
+    std::string name{"a page whose name is long enough to live on the heap too"};
+    lv::ObjectView build(lv::ObjectView parent) { return lv::obj_create(parent); }
+    void on_unmount() { ++g_unmounts; name += "!"; }
+};
+} // namespace
+
+TEST_CASE("a component's destructor deletes its root without calling on_unmount on destroyed members") {
+    LvglFixture lv;
+    g_unmounts = 0;
+    const uint32_t before = lv::ref(lv.screen()).child_count();
+    {
+        Panel panel;
+        panel.mount(lv::ref(lv.screen()));
+        CHECK(lv::ref(lv.screen()).child_count() == before + 1);
+    }
+    CHECK(g_unmounts == 0);                                  // no hook from ~Component
+    CHECK(lv::ref(lv.screen()).child_count() == before);     // the root is gone
+    {
+        Panel panel;
+        panel.mount(lv::ref(lv.screen()));
+        panel.unmount();                                     // explicit: the hook runs
+    }
+    CHECK(g_unmounts == 1);
+    { PanelUnmountsItself panel; panel.mount(lv::ref(lv.screen())); }
+    CHECK(g_unmounts == 2);                                  // from the derived destructor
+    { Page page; (void)page.mount_screen(); }
+    CHECK(g_unmounts == 2);                                  // none from ~ScreenComponent
+}
+

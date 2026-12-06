@@ -73,22 +73,21 @@ protected:
 private:
     /// Delete-event hook: nulls m_root when LVGL deletes the root externally
     /// (e.g. screen auto_del). Prevents double-delete in destructor/unmount.
+    /// Its user data is this Component (the base), never the derived class,
+    /// so it stays valid while the base destructor deletes the root.
     static void root_delete_cb(lv_event_t* e) noexcept {
-        auto* derived = static_cast<Derived*>(lv_event_get_user_data(e));
-        if (!derived) return;
-
-        auto* self = static_cast<Component*>(derived);
-        if (self->m_root == lv_event_get_current_target_obj(e)) {
+        auto* self = static_cast<Component*>(lv_event_get_user_data(e));
+        if (self && self->m_root == lv_event_get_current_target_obj(e)) {
             self->m_root = nullptr;
         }
     }
 
-    static void attach_root_delete_hook(lv_obj_t* root, Derived* owner) noexcept {
+    static void attach_root_delete_hook(lv_obj_t* root, Component* owner) noexcept {
         lv_obj_add_event_cb(root, &Component::root_delete_cb, LV_EVENT_DELETE, owner);
     }
 
-    static void rebind_root_delete_hook(lv_obj_t* root, Derived* old_owner,
-                                        Derived* new_owner) noexcept {
+    static void rebind_root_delete_hook(lv_obj_t* root, Component* old_owner,
+                                        Component* new_owner) noexcept {
         lv_obj_remove_event_cb_with_user_data(root, &Component::root_delete_cb, old_owner);
         attach_root_delete_hook(root, new_owner);
     }
@@ -103,7 +102,7 @@ private:
             lv_event_dsc_t* d = lv_obj_get_event_dsc(obj, i);
             if (!d) continue;
             if (lv_event_dsc_get_cb(d) == &Component::root_delete_cb) {
-                return static_cast<Derived*>(lv_event_dsc_get_user_data(d));
+                return static_cast<Derived*>(static_cast<Component*>(lv_event_dsc_get_user_data(d)));
             }
         }
         return nullptr;
@@ -121,9 +120,7 @@ public:
         : m_root(other.m_root) {
         other.m_root = nullptr;
         if (m_root) {
-            auto* old_owner = static_cast<Derived*>(&other);
-            auto* new_owner = static_cast<Derived*>(this);
-            rebind_root_delete_hook(m_root, old_owner, new_owner);
+            rebind_root_delete_hook(m_root, &other, this);
         }
     }
 
@@ -133,17 +130,18 @@ public:
             m_root = other.m_root;
             other.m_root = nullptr;
             if (m_root) {
-                auto* old_owner = static_cast<Derived*>(&other);
-                auto* new_owner = static_cast<Derived*>(this);
-                rebind_root_delete_hook(m_root, old_owner, new_owner);
+                rebind_root_delete_hook(m_root, &other, this);
             }
         }
         return *this;
     }
 
-    /// Destructor unmounts if mounted
+    /// Destructor deletes the root if still mounted, without on_unmount():
+    /// the derived class, its members included, is already destroyed. A
+    /// component that needs on_unmount() at destruction calls unmount() in its
+    /// own destructor, while its members are alive.
     ~Component() {
-        unmount();
+        destroy_root();
     }
 
     // ==================== Lifecycle ====================
@@ -167,7 +165,7 @@ public:
         m_root = root.get();
 
         if (m_root) {
-            attach_root_delete_hook(m_root, static_cast<Derived*>(this));
+            attach_root_delete_hook(m_root, this);
 
             // Call optional lifecycle hook
             if constexpr (requires { static_cast<Derived*>(this)->on_mount(); }) {
@@ -197,6 +195,17 @@ public:
         }
     }
 
+protected:
+    /// Delete the root, if any, without the lifecycle hook (for destructors).
+    void destroy_root() noexcept {
+        if (m_root) {
+            lv_obj_remove_event_cb_with_user_data(m_root, &Component::root_delete_cb, this);
+            lv_obj_delete(m_root);
+            m_root = nullptr;
+        }
+    }
+
+public:
     /**
      * @brief Check if component is mounted
      */
@@ -299,17 +308,19 @@ namespace detail {
  * and should not be moved.
  *
  * Destruction order:
- *   ~ScreenComponent calls unmount() (fires on_unmount, deletes m_root),
- *   then deletes m_screen. ~Component runs unmount() again (m_root==nullptr, no-op).
+ *   ~ScreenComponent deletes m_root (without on_unmount(): the derived class is
+ *   already destroyed), then m_screen. ~Component finds no root left. Call
+ *   unmount_screen() in the derived destructor to have on_unmount() run.
  */
 template<typename Derived>
 class ScreenComponent : public Component<Derived> {
     lv_obj_t* m_screen = nullptr;
 
+    /// User data is this ScreenComponent (not the derived class), valid while
+    /// its destructor deletes the screen.
     static void screen_delete_cb(lv_event_t* e) noexcept {
-        auto* self = static_cast<ScreenComponent*>(
-            static_cast<Derived*>(lv_event_get_user_data(e)));
-        if (self->m_screen == lv_event_get_current_target_obj(e)) {
+        auto* self = static_cast<ScreenComponent*>(lv_event_get_user_data(e));
+        if (self && self->m_screen == lv_event_get_current_target_obj(e)) {
             self->m_screen = nullptr;
         }
     }
@@ -320,10 +331,10 @@ public:
     ScreenComponent& operator=(ScreenComponent&&) = delete;
 
     ~ScreenComponent() {
-        // unmount() fires on_unmount() lifecycle hook and deletes m_root.
-        // Then we clean up the screen object itself.
-        this->unmount();
+        // No on_unmount(): the derived class is already destroyed.
+        this->destroy_root();
         if (m_screen) {
+            lv_obj_remove_event_cb_with_user_data(m_screen, &ScreenComponent::screen_delete_cb, this);
             lv_obj_delete(m_screen);
             m_screen = nullptr;
         }
@@ -339,7 +350,7 @@ public:
         unmount_screen();
         m_screen = lv_obj_create(nullptr);
         lv_obj_add_event_cb(m_screen, &ScreenComponent::screen_delete_cb,
-                           LV_EVENT_DELETE, static_cast<Derived*>(this));
+                           LV_EVENT_DELETE, this);
         this->mount(ObjectView(m_screen));
         return ObjectRef(m_screen);
     }
