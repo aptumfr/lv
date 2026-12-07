@@ -152,6 +152,7 @@ For an older LVGL, use the last lv commit that targets it, tagged
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md) - What changed, and what to change in your code
 - [Architecture](docs/ARCHITECTURE.md) - Design principles and patterns
 - [API Guide](docs/CPP_API_GUIDE.md) - Complete API reference with C comparison
 - [Naming Conventions](docs/NAMING_CONVENTIONS.md) - Consistent naming rules
