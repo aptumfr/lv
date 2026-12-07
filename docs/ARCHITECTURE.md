@@ -320,7 +320,14 @@ counter.set(counter.get() + 1);
 `State<T>` wraps `lv_subject_t` from LVGL's observer system:
 - Changes notify all bound widgets
 - No heap allocation (subject embedded in State object)
-- Supports int, bool, color, pointer types
+- One value, one place. For the types an LVGL subject holds itself (integers
+  up to 32 bits and bool, pointers, `lv_color_t`, and `float` with
+  `LV_USE_FLOAT`), the value lives in the subject and `get()` returns it by
+  value. It is what bound widgets see, also after LVGL clamps it to
+  `set_min_value()`/`set_max_value()` and after a write through `subject()`.
+  Call `get()` again for a later value. Other trivially copyable types are
+  stored in the `State`, the subject pointing at them; `get()` returns a
+  reference to them.
 
 ---
 

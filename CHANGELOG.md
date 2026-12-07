@@ -33,6 +33,12 @@ Each item says what to change.
   LVGL keeps the pointer and reads it as `lv_point_precise_t`, a different type.
   Declare the array as `lv_point_precise_t`:
   `static const lv_point_precise_t pts[] = {{10, 20}, {30, 40}};`
+- **`State<T>::get()` returns the value by value** for the types an LVGL subject
+  holds itself (integers and bool, pointers, `lv_color_t`, `float`), read from
+  the subject, so it matches what bound widgets see (LVGL clamps to the bounds;
+  a write through `subject()` counts). `int n = state;` works as before. A
+  `const int& r = state.get();` no longer follows later changes: call `get()`
+  again. `State<float>` now holds a float subject.
 - **`DrawBuf::from_image()` is removed** (a compile error). It pointed an owning
   buffer at the image's pixels, losing the buffer's own allocation. Choose who
   owns the pixels: `lv::DrawBufView::from_image()` views them,
