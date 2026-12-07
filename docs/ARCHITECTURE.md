@@ -354,7 +354,7 @@ auto grid = lv::grid(parent)
     .gap(4);
 
 // Place children
-lv::grid_cell(child).col(0).row(0).col_span(2);
+lv::grid_cell(child).col(0).row(0).col_span(2).stretch(); // fill the cell (LVGL aligns to start otherwise)
 ```
 
 ---

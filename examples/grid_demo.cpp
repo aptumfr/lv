@@ -72,7 +72,7 @@ int main() {
             .radius(4)
             .padding(4);
         lv::Label::create(cell).text(buf).text_color(lv::colors::white()).center();  // white() exists in C API
-        lv::grid_cell(cell).col(i % 3).row(i / 3);
+        lv::grid_cell(cell).col(i % 3).row(i / 3).stretch();
     }
 
     // ========== Example 2: Unequal columns ==========
@@ -94,7 +94,7 @@ int main() {
             .radius(4)
             .padding(4);
         lv::Label::create(cell).text(labels2[i]).text_color(lv::colors::white()).center();  // white() exists in C API
-        lv::grid_cell(cell).col(i).row(0);
+        lv::grid_cell(cell).col(i).row(0).stretch();
     }
 
     // ========== Example 3: Fixed + Flexible ==========
@@ -116,7 +116,7 @@ int main() {
             .radius(4)
             .padding(4);
         lv::Label::create(cell).text(labels3[i]).text_color(lv::colors::white()).center();  // white() exists in C API
-        lv::grid_cell(cell).col(i).row(0);
+        lv::grid_cell(cell).col(i).row(0).stretch();
     }
 
     // ========== Example 4: Dashboard-style ==========
@@ -137,7 +137,7 @@ int main() {
         .radius(4)
         .padding(8);
     lv::Label::create(header).text("Header (spans 2 cols)").text_color(lv::colors::white()).center();  // white() exists in C API
-    lv::grid_cell(header).col(0).row(0).col_span(2);
+    lv::grid_cell(header).col(0).row(0).col_span(2).stretch();
 
     // Stats boxes
     const char* stats[] = {"Users: 1.2K", "Sales: $5.4K", "Orders: 89", "Rating: 4.5"};
@@ -148,7 +148,7 @@ int main() {
             .radius(4)
             .padding(4);
         lv::Label::create(cell).text(stats[i]).text_color(lv::colors::white()).center();  // white() exists in C API
-        lv::grid_cell(cell).col(positions[i][0]).row(positions[i][1]);
+        lv::grid_cell(cell).col(positions[i][0]).row(positions[i][1]).stretch();
     }
 
     lv::run();

@@ -143,6 +143,10 @@ public:
 /**
  * @brief Helper to place a child in a grid cell
  *
+ * Each setter writes only the property it names (others keep their values,
+ * from earlier calls or an attached style); alignments not set stay LVGL's
+ * default, start.
+ *
  * Usage:
  *   lv::grid_cell(button)
  *       .col(0).row(0)
@@ -184,33 +188,21 @@ public:
         return align(LV_GRID_ALIGN_CENTER, LV_GRID_ALIGN_CENTER);
     }
 
-    /// Stretch to fill cell (default)
+    /// Stretch to fill the cell both ways (LVGL's default alignment is start:
+    /// ask for this where a child should fill its cell)
     GridCell& stretch() noexcept {
         return align(LV_GRID_ALIGN_STRETCH, LV_GRID_ALIGN_STRETCH);
     }
 
 private:
     // Each setter writes only its own property, so separate calls on one child
-    // add up. A child not placed yet first gets the whole default placement
-    // (cell 0,0, span 1, stretched both ways), as lv_obj_set_grid_cell() would.
+    // add up, and properties from an attached style stay as they are.
     GridCell& set(lv_style_prop_t prop, int32_t value) noexcept {
-        if (!placed())
-            lv_obj_set_grid_cell(m_obj, LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
         lv_style_value_t v{};
         v.num = value;
         lv_obj_set_local_style_prop(m_obj, prop, v, 0);
         lv_obj_mark_layout_as_dirty(lv_obj_get_parent(m_obj));
         return *this;
-    }
-
-    [[nodiscard]] bool placed() const noexcept {
-        for (lv_style_prop_t prop : {LV_STYLE_GRID_CELL_COLUMN_POS, LV_STYLE_GRID_CELL_ROW_POS, LV_STYLE_GRID_CELL_COLUMN_SPAN,
-                                     LV_STYLE_GRID_CELL_ROW_SPAN, LV_STYLE_GRID_CELL_X_ALIGN, LV_STYLE_GRID_CELL_Y_ALIGN}) {
-            lv_style_value_t v;
-            if (lv_obj_get_local_style_prop(m_obj, prop, &v, 0) == LV_STYLE_RES_FOUND)
-                return true;
-        }
-        return false;
     }
 };
 

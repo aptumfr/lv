@@ -2278,9 +2278,27 @@ TEST_CASE("grid_cell setters on one child add up across separate calls") {
     CHECK(lv_obj_get_style_grid_cell_column_pos(child.get(), LV_PART_MAIN) == 2);
     CHECK(lv_obj_get_style_grid_cell_row_pos(child.get(), LV_PART_MAIN) == 3);
     CHECK(lv_obj_get_style_grid_cell_column_span(child.get(), LV_PART_MAIN) == 2);
-    CHECK(lv_obj_get_style_grid_cell_x_align(child.get(), LV_PART_MAIN) == LV_GRID_ALIGN_STRETCH); // fresh child's default
+    CHECK(lv_obj_get_style_grid_cell_x_align(child.get(), LV_PART_MAIN) == LV_GRID_ALIGN_START); // not set: LVGL's default
     lv::grid_cell(child).center();
     CHECK(lv_obj_get_style_grid_cell_column_pos(child.get(), LV_PART_MAIN) == 2);  // untouched
     CHECK(lv_obj_get_style_grid_cell_y_align(child.get(), LV_PART_MAIN) == LV_GRID_ALIGN_CENTER);
+    grid.del();
+}
+
+TEST_CASE("grid_cell setters keep a position that comes from an attached style") {
+    LvglFixture lv;
+    static const int32_t cols[] = {40, 40, 40, 40, LV_GRID_TEMPLATE_LAST};
+    static const int32_t rows[] = {20, 20, LV_GRID_TEMPLATE_LAST};
+    auto grid  = lv::obj_create(lv.screen()).size(200, 80);
+    lv_obj_set_grid_dsc_array(grid.get(), cols, rows);
+    auto child = lv::obj_create(grid);
+    static lv::Style placed;
+    placed.reset();
+    lv::StyleRef(placed).grid_cell_column_pos(2);
+    child.add_style(placed.get());
+    lv::grid_cell(child).col_span(2);
+    CHECK(lv_obj_get_style_grid_cell_column_pos(child.get(), LV_PART_MAIN) == 2); // still the style's
+    CHECK(lv_obj_get_style_grid_cell_column_span(child.get(), LV_PART_MAIN) == 2);
+    child.remove_style(placed.get());
     grid.del();
 }
