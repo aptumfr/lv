@@ -2242,3 +2242,26 @@ TEST_CASE("DrawBuf::copy_of_image owns a copy of the pixels; DrawBufView::from_i
     } // destroyed: frees what it allocated
     CHECK(lv::DrawBuf::copy_of_image(nullptr).get() == nullptr);
 }
+
+TEST_CASE("draw::label with plain text copies it into the queued draw task") {
+    LvglFixture lv;
+    static bool copied = false, same_text = false;
+    copied = same_text = false;
+    auto obj = lv::obj_create(lv.screen()).size(100, 30);
+    obj.on(LV_EVENT_DRAW_MAIN, [](lv::Event e) {
+        lv_layer_t* layer = e.layer();
+        std::string text = "status: a text long enough to live on the heap";
+        lv_area_t   area{0, 0, 99, 29};
+        lv::draw::label(layer, text.c_str(), area);
+        lv_draw_task_t* t = layer->draw_task_head;
+        while (t && t->next) t = t->next;
+        const auto* dsc = t ? static_cast<const lv_draw_label_dsc_t*>(t->draw_dsc) : nullptr;
+        copied    = dsc && dsc->text != text.c_str();
+        text.assign(text.size(), 'x'); // changed before the task renders
+        same_text = dsc && std::strncmp(dsc->text, "status:", 7) == 0;
+    });
+    lv::Display(s_disp).refresh_now();
+    CHECK(copied);
+    CHECK(same_text);
+    obj.del();
+}

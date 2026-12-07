@@ -301,15 +301,19 @@ public:
 namespace draw {
 
 /// Draw text
+/// The text is used as the descriptor says: copied into the draw task when its
+/// text_local is set, otherwise kept by pointer until the task renders.
 inline void label(lv_layer_t* layer, const LabelDsc& dsc, const lv_area_t& coords) noexcept {
     lv_draw_label(layer, dsc.get(), &coords);
 }
 
-/// Convenience: draw simple text
+/// Convenience: draw simple text. The text is copied into the draw task
+/// (text_local), so it may be a temporary or change before the task renders.
 inline void label(lv_layer_t* layer, const char* text, const lv_area_t& coords,
                   const lv_font_t* font = nullptr, lv_color_t color = lv_color_black()) noexcept {
     LabelDsc dsc;
     dsc.text(text).color(color);
+    dsc.get()->text_local = 1;
     if (font) dsc.font(font);
     lv_draw_label(layer, dsc.get(), &coords);
 }
