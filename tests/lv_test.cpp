@@ -2213,7 +2213,7 @@ TEST_CASE("Object::reset with its own object keeps it, and deletes it once at th
 namespace {
 template<typename B> concept has_from_image = requires(B b, const lv_image_dsc_t* i) { b.from_image(i); };
 }
-static_assert(!has_from_image<lv::DrawBuf>, "an owning DrawBuf must not be re-pointed at an image's pixels");
+// DrawBuf::from_image() remains, deprecated, as a copy into the buffer (tested below).
 static_assert(has_from_image<lv::DrawBufView>);
 
 TEST_CASE("DrawBuf::copy_of_image owns a copy of the pixels; DrawBufView::from_image views them") {
@@ -2241,6 +2241,31 @@ TEST_CASE("DrawBuf::copy_of_image owns a copy of the pixels; DrawBufView::from_i
         CHECK(std::memcmp(copy.get()->data, pixels, sizeof(pixels)) == 0);
     } // destroyed: frees what it allocated
     CHECK(lv::DrawBuf::copy_of_image(nullptr).get() == nullptr);
+}
+
+TEST_CASE("the deprecated DrawBuf::from_image() replaces the buffer with an owned copy") {
+    LvglFixture lv;
+    static uint32_t pixels[2 * 2] = {0xFF000001u, 0xFF000002u, 0xFF000003u, 0xFF000004u};
+    lv_image_dsc_t img{};
+    img.header.magic  = LV_IMAGE_HEADER_MAGIC;
+    img.header.cf     = LV_COLOR_FORMAT_ARGB8888;
+    img.header.w      = 2;
+    img.header.h      = 2;
+    img.header.stride = 8;
+    img.data          = reinterpret_cast<const uint8_t*>(pixels);
+    img.data_size     = sizeof(pixels);
+    lv::DrawBuf buf(8, 8, LV_COLOR_FORMAT_ARGB8888); // its own allocation, freed by the call
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+    CHECK(buf.from_image(&img) == LV_RESULT_OK);
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+    CHECK(buf.get()->data != img.data);
+    CHECK(static_cast<uint32_t>(buf.get()->header.w) == 2u);
+    CHECK(std::memcmp(buf.get()->data, pixels, sizeof(pixels)) == 0);
 }
 
 TEST_CASE("draw::label with plain text copies it into the queued draw task") {

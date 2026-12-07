@@ -48,6 +48,9 @@ public:
         return *this;
     }
 
+    // Removed: lv_point_t points. A compile error here means the array must be declared as lv_point_precise_t:
+    Line& points(const lv_point_t*, uint32_t) = delete; // declare the points as lv_point_precise_t (LVGL keeps the pointer)
+
 
     // ==================== Appearance ====================
 
