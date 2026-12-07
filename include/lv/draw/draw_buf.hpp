@@ -231,18 +231,8 @@ public:
         }
     }
 
-    /// Replaced by DrawBufView::from_image() and DrawBuf::copy_of_image(). It
-    /// used to re-point this buffer at the image's pixels, losing its own
-    /// allocation; it now replaces this buffer with an owned copy of the image.
-    [[deprecated("DrawBuf::from_image() is replaced: use lv::DrawBufView::from_image() to view an image's "
-                 "pixels, or lv::DrawBuf::copy_of_image() to own a copy of them")]]
-    [[nodiscard]] lv_result_t from_image(const lv_image_dsc_t* img) noexcept {
-        DrawBuf copy = copy_of_image(img);
-        if (!copy.get())
-            return LV_RESULT_INVALID;
-        *this = static_cast<DrawBuf&&>(copy);
-        return LV_RESULT_OK;
-    }
+    // Removed: from_image(). A compile error here means: choose who owns the pixels.
+    lv_result_t from_image(const lv_image_dsc_t*) = delete; // view them: lv::DrawBufView::from_image(); own a copy: lv::DrawBuf::copy_of_image()
 
     /// A DrawBuf owning a copy of `img`'s pixels (an empty one if it cannot be
     /// made). For a view onto the image's own pixels, use DrawBufView::from_image().
