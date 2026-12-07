@@ -33,11 +33,20 @@ Each item says what to change.
   LVGL keeps the pointer and reads it as `lv_point_precise_t`, a different type.
   Declare the array as `lv_point_precise_t`:
   `static const lv_point_precise_t pts[] = {{10, 20}, {30, 40}};`
-- **`DrawBuf::from_image()` is deprecated** (a compiler warning). It used to
-  point the buffer at the image's pixels and lose the buffer's own allocation;
-  it now replaces the buffer with an owned copy. Use
-  `lv::DrawBufView::from_image()` to view an image's pixels, or
-  `lv::DrawBuf::copy_of_image()` to own a copy.
+- **`DrawBuf::from_image()` is removed** (a compile error). It pointed an owning
+  buffer at the image's pixels, losing the buffer's own allocation. Choose who
+  owns the pixels: `lv::DrawBufView::from_image()` views them,
+  `lv::DrawBuf::copy_of_image()` returns a buffer owning a copy. A widget given
+  the old buffer (a canvas) must be given the new one.
+- **lv's CMake options are renamed** `LV_CPP_BUILD_*`, apart from LVGL's own
+  `LV_*` options. An old command still configures, but silently builds what the
+  defaults say:
+  - `LV_BUILD_TESTS` is now `LV_CPP_BUILD_TESTS` (off by default):
+    `cmake -B build -DLV_CPP_BUILD_TESTS=ON && cmake --build build && ctest --test-dir build`
+  - `LV_BUILD_EXAMPLES` is now `LV_CPP_BUILD_EXAMPLES` (on by default)
+  - `LV_BUILD_DEMOS` is now `LV_CPP_BUILD_DEMOS` (on by default)
+- **`lv::svg::RenderObj` moved to `<lv/libs/svg_render.hpp>`**, as it needs
+  LVGL's private API: include that header where `<lv/libs/svg.hpp>` was enough.
 
 ### Fixed
 
