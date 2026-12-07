@@ -90,6 +90,15 @@ With custom LVGL path:
 cmake -B build -DLVGL_DIR=/path/to/lvgl
 ```
 
+With the stock LVGL 9.6.0 release, whose `lv_arc.c` does not compile with
+argument checks on (fixed in LVGL after the release), turn them off for both C
+and C++ (a plain `-DLV_USE_CHECK_ARG=0` would only set a CMake variable):
+```bash
+cmake -B build -DLVGL_DIR=/path/to/lvgl \
+      -DCMAKE_C_FLAGS=-DLV_USE_CHECK_ARG=0 -DCMAKE_CXX_FLAGS=-DLV_USE_CHECK_ARG=0
+cmake --build build
+```
+
 ### Exceptions, RTTI and the C++ standard library
 
 lv's headers build with and without exceptions and RTTI. By default the
@@ -138,8 +147,8 @@ For static C++ standard-library linkage instead of omission, GCC's
 
 - C++20 compiler (GCC 11+, Clang 14+, MSVC 2022+)
 - CMake 3.20+
-- LVGL 9.6 or later (stock 9.6.0: build with `-DLV_USE_CHECK_ARG=0`, as its
-  `lv_arc.c` fails with argument checks; fixed in LVGL after the release)
+- LVGL 9.6 or later (stock 9.6.0 needs argument checks off: see the command
+  under Build Commands)
 
 The generated wrappers come from LVGL 9.6.0 (`scripts/generated_from.txt`). On
 a later LVGL, lv builds; functions that LVGL adds there have no wrapper until
