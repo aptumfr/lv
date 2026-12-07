@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-07
 
 Changes since `master` at e6b0adb (April 2026).
 
