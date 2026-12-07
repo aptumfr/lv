@@ -151,73 +151,33 @@ public:
  */
 class GridCell {
     lv_obj_t* m_obj;
-    lv_grid_align_t m_col_align = LV_GRID_ALIGN_STRETCH;
-    int32_t m_col_pos = 0;
-    int32_t m_col_span = 1;
-    lv_grid_align_t m_row_align = LV_GRID_ALIGN_STRETCH;
-    int32_t m_row_pos = 0;
-    int32_t m_row_span = 1;
 
 public:
     explicit GridCell(ObjectView obj) noexcept : m_obj(obj.get()) {}
 
     /// Set column position
-    GridCell& col(int32_t pos) noexcept {
-        m_col_pos = pos;
-        apply();
-        return *this;
-    }
+    GridCell& col(int32_t pos) noexcept { return set(LV_STYLE_GRID_CELL_COLUMN_POS, pos); }
 
     /// Set row position
-    GridCell& row(int32_t pos) noexcept {
-        m_row_pos = pos;
-        apply();
-        return *this;
-    }
+    GridCell& row(int32_t pos) noexcept { return set(LV_STYLE_GRID_CELL_ROW_POS, pos); }
 
     /// Set column and row position
-    GridCell& pos(int32_t c, int32_t r) noexcept {
-        m_col_pos = c;
-        m_row_pos = r;
-        apply();
-        return *this;
-    }
+    GridCell& pos(int32_t c, int32_t r) noexcept { return col(c).row(r); }
 
     /// Set column span
-    GridCell& col_span(int32_t span) noexcept {
-        m_col_span = span;
-        apply();
-        return *this;
-    }
+    GridCell& col_span(int32_t span) noexcept { return set(LV_STYLE_GRID_CELL_COLUMN_SPAN, span); }
 
     /// Set row span
-    GridCell& row_span(int32_t span) noexcept {
-        m_row_span = span;
-        apply();
-        return *this;
-    }
+    GridCell& row_span(int32_t span) noexcept { return set(LV_STYLE_GRID_CELL_ROW_SPAN, span); }
 
     /// Set column alignment
-    GridCell& col_align(lv_grid_align_t a) noexcept {
-        m_col_align = a;
-        apply();
-        return *this;
-    }
+    GridCell& col_align(lv_grid_align_t a) noexcept { return set(LV_STYLE_GRID_CELL_X_ALIGN, a); }
 
     /// Set row alignment
-    GridCell& row_align(lv_grid_align_t a) noexcept {
-        m_row_align = a;
-        apply();
-        return *this;
-    }
+    GridCell& row_align(lv_grid_align_t a) noexcept { return set(LV_STYLE_GRID_CELL_Y_ALIGN, a); }
 
     /// Set both alignments
-    GridCell& align(lv_grid_align_t col, lv_grid_align_t row) noexcept {
-        m_col_align = col;
-        m_row_align = row;
-        apply();
-        return *this;
-    }
+    GridCell& align(lv_grid_align_t col, lv_grid_align_t row) noexcept { return col_align(col).row_align(row); }
 
     /// Center in cell
     GridCell& center() noexcept {
@@ -230,9 +190,27 @@ public:
     }
 
 private:
-    void apply() noexcept {
-        lv_obj_set_grid_cell(m_obj, m_col_align, m_col_pos, m_col_span,
-                             m_row_align, m_row_pos, m_row_span);
+    // Each setter writes only its own property, so separate calls on one child
+    // add up. A child not placed yet first gets the whole default placement
+    // (cell 0,0, span 1, stretched both ways), as lv_obj_set_grid_cell() would.
+    GridCell& set(lv_style_prop_t prop, int32_t value) noexcept {
+        if (!placed())
+            lv_obj_set_grid_cell(m_obj, LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
+        lv_style_value_t v{};
+        v.num = value;
+        lv_obj_set_local_style_prop(m_obj, prop, v, 0);
+        lv_obj_mark_layout_as_dirty(lv_obj_get_parent(m_obj));
+        return *this;
+    }
+
+    [[nodiscard]] bool placed() const noexcept {
+        for (lv_style_prop_t prop : {LV_STYLE_GRID_CELL_COLUMN_POS, LV_STYLE_GRID_CELL_ROW_POS, LV_STYLE_GRID_CELL_COLUMN_SPAN,
+                                     LV_STYLE_GRID_CELL_ROW_SPAN, LV_STYLE_GRID_CELL_X_ALIGN, LV_STYLE_GRID_CELL_Y_ALIGN}) {
+            lv_style_value_t v;
+            if (lv_obj_get_local_style_prop(m_obj, prop, &v, 0) == LV_STYLE_RES_FOUND)
+                return true;
+        }
+        return false;
     }
 };
 

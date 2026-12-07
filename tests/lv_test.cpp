@@ -2265,3 +2265,22 @@ TEST_CASE("draw::label with plain text copies it into the queued draw task") {
     CHECK(same_text);
     obj.del();
 }
+
+TEST_CASE("grid_cell setters on one child add up across separate calls") {
+    LvglFixture lv;
+    static const int32_t cols[] = {40, 40, 40, 40, LV_GRID_TEMPLATE_LAST};
+    static const int32_t rows[] = {20, 20, 20, 20, LV_GRID_TEMPLATE_LAST};
+    auto grid  = lv::obj_create(lv.screen()).size(200, 120);
+    lv_obj_set_grid_dsc_array(grid.get(), cols, rows);
+    auto child = lv::obj_create(grid);
+    lv::grid_cell(child).pos(2, 3);
+    lv::grid_cell(child).col_span(2);
+    CHECK(lv_obj_get_style_grid_cell_column_pos(child.get(), LV_PART_MAIN) == 2);
+    CHECK(lv_obj_get_style_grid_cell_row_pos(child.get(), LV_PART_MAIN) == 3);
+    CHECK(lv_obj_get_style_grid_cell_column_span(child.get(), LV_PART_MAIN) == 2);
+    CHECK(lv_obj_get_style_grid_cell_x_align(child.get(), LV_PART_MAIN) == LV_GRID_ALIGN_STRETCH); // fresh child's default
+    lv::grid_cell(child).center();
+    CHECK(lv_obj_get_style_grid_cell_column_pos(child.get(), LV_PART_MAIN) == 2);  // untouched
+    CHECK(lv_obj_get_style_grid_cell_y_align(child.get(), LV_PART_MAIN) == LV_GRID_ALIGN_CENTER);
+    grid.del();
+}
