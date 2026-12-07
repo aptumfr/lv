@@ -2302,3 +2302,70 @@ TEST_CASE("grid_cell setters keep a position that comes from an attached style")
     child.remove_style(placed.get());
     grid.del();
 }
+
+// ============================================================
+// State<T>: one value, in the subject for the types it holds
+// ============================================================
+
+namespace {
+template<typename S> concept state_has_set_string = requires(S s) { s.set_string(""); };
+template<typename S> concept state_has_get_float  = requires(S s) { s.get_float(); };
+template<typename S> concept state_has_bounds     = requires(S s) { s.set_max_value(1); };
+template<typename S> concept state_has_previous   = requires(S s) { s.previous(); };
+}
+static_assert(!state_has_set_string<lv::State<float>>, "a float state has no string subject");
+static_assert(!state_has_get_float<lv::State<int>>, "an integer state has no float subject");
+static_assert(state_has_bounds<lv::State<int>>);
+static_assert(!state_has_bounds<lv::State<lv_color_t>>, "LVGL bounds only integer and float subjects");
+static_assert(std::is_same_v<decltype(std::declval<lv::State<int>&>().get()), int>, "read from the subject, by value");
+
+TEST_CASE("State<int>: a clamped write gives the caller and the observers the same value") {
+    LvglFixture lv;
+    lv::State<int> s(0);
+    s.set_max_value(10);
+    static int seen_by_observer = -1, seen_through_get = -1;
+    seen_by_observer = seen_through_get = -1;
+    s.observe_raw([](lv_observer_t* o, lv_subject_t* subject) {
+        seen_by_observer = lv_subject_get_int(subject);
+        seen_through_get = static_cast<lv::State<int>*>(lv_observer_get_user_data(o))->get();
+    }, &s);
+    s.set(20);
+    CHECK(s.get() == 10);
+    CHECK(lv_subject_get_int(s.subject()) == 10);
+    CHECK(seen_by_observer == 10);
+    CHECK(seen_through_get == 10); // also during the notification
+    CHECK(s.previous() == 0);
+}
+
+TEST_CASE("State<int>: a write through subject() is what get() returns") {
+    LvglFixture lv;
+    lv::State<int> s(3);
+    lv_subject_set_int(s.subject(), 7);
+    CHECK(s.get() == 7);
+    int n = s; // conversion, by value
+    CHECK(n == 7);
+    s += 2;
+    CHECK(s.get() == 9);
+}
+
+#if LV_USE_FLOAT
+TEST_CASE("State<float> holds a float subject, with float bounds") {
+    LvglFixture lv;
+    lv::State<float> f(1.5f);
+    f.set(2.5f);
+    CHECK(lv_subject_get_float(f.subject()) == doctest::Approx(2.5f));
+    f.set_max_value(2.0f);
+    f.set(3.0f);
+    CHECK(f.get() == doctest::Approx(2.0f));
+}
+#endif
+
+TEST_CASE("State of another trivially copyable type stores it, the subject pointing at it") {
+    LvglFixture lv;
+    struct Pair { int a, b; };
+    lv::State<Pair> p(Pair{1, 2});
+    static_assert(std::is_same_v<decltype(p.get()), const Pair&>);
+    p.set(Pair{3, 4});
+    CHECK(p.get().a == 3);
+    CHECK(static_cast<const Pair*>(lv_subject_get_pointer(p.subject()))->b == 4);
+}

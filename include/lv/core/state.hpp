@@ -25,19 +25,45 @@ namespace lv {
  * Wraps LVGL's lv_subject_t for reactive data binding.
  * When state changes, all bound widgets automatically update.
  *
- * Size: sizeof(lv_subject_t) + sizeof(T) - approximately 48-56 bytes
+ * One value, one place. For the types LVGL's subjects hold themselves
+ * (integers up to 32 bits and bool, pointers, lv_color_t, and float with
+ * LV_USE_FLOAT) the value lives in the subject: get() reads it from there, so
+ * it is what bound widgets and observers see, after any clamping by LVGL and
+ * after a write through subject(). Other trivially copyable types are stored in
+ * the State, the subject pointing at them.
+ *
+ * Size: sizeof(lv_subject_t), plus sizeof(T) for the stored types
  * Heap allocation: NONE
  *
- * @tparam T Value type (int32_t, lv_color_t, pointer types supported)
+ * @tparam T Value type (int32_t, bool, lv_color_t, pointer types, float, others stored)
  */
 template<typename T>
 class State {
     static_assert(std::is_trivially_copyable_v<T>,
         "State<T> requires trivially copyable types for zero-cost operation");
 
+    static constexpr bool is_int   = std::is_integral_v<T> && sizeof(T) <= sizeof(int32_t);
+    static constexpr bool is_ptr   = std::is_pointer_v<T>;
+    static constexpr bool is_color = std::is_same_v<T, lv_color_t>;
+#if LV_USE_FLOAT
+    static constexpr bool is_float = std::is_same_v<T, float>;
+#else
+    static constexpr bool is_float = false;
+#endif
+    /// Whether the subject holds the value itself (else it points at m_value)
+    static constexpr bool in_subject = is_int || is_ptr || is_color || is_float;
+
+    struct NoStorage {};
+
+public:
+    /// What get() returns: the value, read from the subject, for the types the
+    /// subject holds; a reference to the stored value for the others
+    using get_type = std::conditional_t<in_subject, T, const T&>;
+
 private:
     lv_subject_t m_subject;
-    T m_value;
+    /// Only for the types the subject does not hold
+    [[no_unique_address]] std::conditional_t<in_subject, NoStorage, T> m_value;
 
     // LVGL 9.6 deprecates lv_subject_init_*() and lv_subject_deinit() for
     // lv_subject_create() and lv_subject_delete(), which allocate the subject.
@@ -46,15 +72,20 @@ private:
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     // Type-specific initialization
-    void init_subject() noexcept {
-        if constexpr (std::is_integral_v<T> && sizeof(T) <= sizeof(int32_t)) {
-            lv_subject_init_int(&m_subject, static_cast<int32_t>(m_value));
-        } else if constexpr (std::is_pointer_v<T>) {
-            lv_subject_init_pointer(&m_subject, static_cast<void*>(m_value));
-        } else if constexpr (std::is_same_v<T, lv_color_t>) {
-            lv_subject_init_color(&m_subject, m_value);
+    void init_subject(T initial) noexcept {
+        if constexpr (is_int) {
+            lv_subject_init_int(&m_subject, static_cast<int32_t>(initial));
+        } else if constexpr (is_ptr) {
+            lv_subject_init_pointer(&m_subject, const_cast<void*>(static_cast<const void*>(initial)));
+        } else if constexpr (is_color) {
+            lv_subject_init_color(&m_subject, initial);
+#if LV_USE_FLOAT
+        } else if constexpr (is_float) {
+            lv_subject_init_float(&m_subject, initial);
+#endif
         } else {
-            // Generic: use pointer to value
+            // Stored here: the subject points at the value
+            m_value = initial;
             lv_subject_init_pointer(&m_subject, &m_value);
         }
     }
@@ -64,24 +95,12 @@ private:
     }
 #pragma GCC diagnostic pop
 
-    // Type-specific update
-    void update_subject() noexcept {
-        if constexpr (std::is_integral_v<T> && sizeof(T) <= sizeof(int32_t)) {
-            lv_subject_set_int(&m_subject, static_cast<int32_t>(m_value));
-        } else if constexpr (std::is_pointer_v<T>) {
-            lv_subject_set_pointer(&m_subject, static_cast<void*>(m_value));
-        } else if constexpr (std::is_same_v<T, lv_color_t>) {
-            lv_subject_set_color(&m_subject, m_value);
-        } else {
-            // Notify observers (value changed in place)
-            lv_subject_notify(&m_subject);
-        }
-    }
+    lv_subject_t* mutable_subject() const noexcept { return const_cast<lv_subject_t*>(&m_subject); }
 
 public:
     /// Construct with initial value
-    explicit State(T initial = T{}) noexcept : m_value(initial) {
-        init_subject();
+    explicit State(T initial = T{}) noexcept {
+        init_subject(initial);
     }
 
     /// Destructor
@@ -99,34 +118,103 @@ public:
 
     // ==================== Accessors ====================
 
-    /// Get current value
-    [[nodiscard]] const T& get() const noexcept {
-        return m_value;
-    }
-
-    /// Get value by implicit conversion
-    [[nodiscard]] operator const T&() const noexcept {
-        return m_value;
-    }
-
-    /// Set new value (notifies observers if changed)
-    void set(T new_value) noexcept {
-        if constexpr (std::is_integral_v<T> || std::is_pointer_v<T>) {
-            if (m_value != new_value) {
-                m_value = new_value;
-                update_subject();
-            }
-        } else if constexpr (std::is_same_v<T, lv_color_t>) {
-            // Color comparison
-            if (std::memcmp(&m_value, &new_value, sizeof(lv_color_t)) != 0) {
-                m_value = new_value;
-                update_subject();
-            }
+    /// Current value: for the types the subject holds, read from it (by value:
+    /// call get() again for a later value); else the stored value
+    [[nodiscard]] get_type get() const noexcept {
+        if constexpr (is_int) {
+            return static_cast<T>(lv_subject_get_int(mutable_subject()));
+        } else if constexpr (is_ptr) {
+            return static_cast<T>(const_cast<void*>(lv_subject_get_pointer(mutable_subject())));
+        } else if constexpr (is_color) {
+            return lv_subject_get_color(mutable_subject());
+#if LV_USE_FLOAT
+        } else if constexpr (is_float) {
+            return lv_subject_get_float(mutable_subject());
+#endif
         } else {
-            m_value = new_value;
-            update_subject();
+            return m_value;
         }
     }
+
+    /// Get value by implicit conversion (as get())
+    [[nodiscard]] operator get_type() const noexcept {
+        return get();
+    }
+
+    /// Set new value (notifies observers if changed). For the types the subject
+    /// holds, LVGL stores it, applying its bounds (set_min_value(),
+    /// set_max_value()): get() then returns what it kept.
+    void set(T new_value) noexcept {
+        if constexpr (is_int) {
+            if (get() != new_value)
+                lv_subject_set_int(&m_subject, static_cast<int32_t>(new_value));
+        } else if constexpr (is_ptr) {
+            if (get() != new_value)
+                lv_subject_set_pointer(&m_subject, const_cast<void*>(static_cast<const void*>(new_value)));
+        } else if constexpr (is_color) {
+            if (!lv_color_eq(get(), new_value))
+                lv_subject_set_color(&m_subject, new_value);
+#if LV_USE_FLOAT
+        } else if constexpr (is_float) {
+            if (get() != new_value)
+                lv_subject_set_float(&m_subject, new_value);
+#endif
+        } else {
+            m_value = new_value;
+            lv_subject_notify(&m_subject); // the subject points at the value, changed in place
+        }
+    }
+
+    /// The value before the last change (the types the subject holds)
+    [[nodiscard]] T previous() const noexcept
+        requires in_subject
+    {
+        if constexpr (is_int) {
+            return static_cast<T>(lv_subject_get_previous_int(mutable_subject()));
+        } else if constexpr (is_ptr) {
+            return static_cast<T>(const_cast<void*>(lv_subject_get_previous_pointer(mutable_subject())));
+        } else if constexpr (is_color) {
+            return lv_subject_get_previous_color(mutable_subject());
+#if LV_USE_FLOAT
+        } else {
+            return lv_subject_get_previous_float(mutable_subject());
+#endif
+        }
+    }
+
+    /// Lowest value LVGL keeps (integer states)
+    State& set_min_value(int32_t min_value) noexcept
+        requires is_int
+    {
+        lv_subject_set_min_value_int(&m_subject, min_value);
+        return *this;
+    }
+
+    /// Highest value LVGL keeps (integer states)
+    State& set_max_value(int32_t max_value) noexcept
+        requires is_int
+    {
+        lv_subject_set_max_value_int(&m_subject, max_value);
+        return *this;
+    }
+
+#if LV_USE_FLOAT
+    /// Lowest value LVGL keeps (float states)
+    State& set_min_value(float min_value) noexcept
+        requires is_float
+    {
+        lv_subject_set_min_value_float(&m_subject, min_value);
+        return *this;
+    }
+
+    /// Highest value LVGL keeps (float states)
+    State& set_max_value(float max_value) noexcept
+        requires is_float
+    {
+        lv_subject_set_max_value_float(&m_subject, max_value);
+        return *this;
+    }
+#endif
 
     /// Force notify all observers (even if value unchanged)
     void notify() noexcept {
@@ -139,14 +227,14 @@ public:
     template<typename U = T>
         requires std::is_integral_v<U>
     void increment(U delta = 1) noexcept {
-        set(m_value + delta);
+        set(get() + delta);
     }
 
     /// Decrement value (for integral types)
     template<typename U = T>
         requires std::is_integral_v<U>
     void decrement(U delta = 1) noexcept {
-        set(m_value - delta);
+        set(get() - delta);
     }
 
     /// Prefix increment
@@ -213,12 +301,16 @@ public:
         return lv_subject_add_observer(&m_subject,
             [](lv_observer_t* observer, lv_subject_t* subject) {
                 auto* inst = static_cast<Instance*>(lv_observer_get_user_data(observer));
-                if constexpr (std::is_integral_v<T> && sizeof(T) <= sizeof(int32_t)) {
+                if constexpr (is_int) {
                     (inst->*MemFn)(static_cast<T>(lv_subject_get_int(subject)));
-                } else if constexpr (std::is_same_v<T, lv_color_t>) {
+                } else if constexpr (is_color) {
                     (inst->*MemFn)(lv_subject_get_color(subject));
-                } else if constexpr (std::is_pointer_v<T>) {
-                    (inst->*MemFn)(static_cast<T>(lv_subject_get_pointer(subject)));
+                } else if constexpr (is_ptr) {
+                    (inst->*MemFn)(static_cast<T>(const_cast<void*>(lv_subject_get_pointer(subject))));
+#if LV_USE_FLOAT
+                } else if constexpr (is_float) {
+                    (inst->*MemFn)(lv_subject_get_float(subject));
+#endif
                 } else {
                     // Fallback for other trivially copyable types stored via pointer
                     // The subject stores a pointer to the value in State::m_value

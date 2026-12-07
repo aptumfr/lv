@@ -127,6 +127,18 @@ REF_SKIP: dict[str, set[str]] = {
     "TimerRef": {"lv_timer_set_auto_delete"},
 }
 
+# Functions a class does not get from the generator, as they suit only some of
+# its objects. State<T> holds one kind of subject per T (an integer, a pointer, a
+# color, a float): its typed operations are hand-written, for the kinds they
+# fit (previous(), set_min_value()/set_max_value()), and string and group
+# subjects are not State's.
+CLASS_SKIP: dict[str, tuple[str, ...]] = {
+    "State": ("lv_subject_get_float", "lv_subject_set_float", "lv_subject_get_string",
+              "lv_subject_set_string", "lv_subject_set_string_buffer_static",
+              "lv_subject_get_group_element", "lv_subject_set_group_list_static",
+              "lv_subject_get_previous_", "lv_subject_set_min_value_", "lv_subject_set_max_value_"),
+}
+
 # Classes holding a pointer to const: functions that change what they point to
 # are not their methods.
 CONST_SELF = {"Font"}
@@ -935,6 +947,8 @@ def run(args: argparse.Namespace) -> int:
         else:
             family_wrapped = wrapped
         reason = should_skip_func(func, skip_set, family_wrapped)
+        if not reason and any(func.name.startswith(n) for n in CLASS_SKIP.get(class_name, ())):
+            reason = f"suits only some {class_name} objects: hand-written where it fits"
         if not reason and class_name in CONST_SELF and not func.params[0].type.strip().startswith("const"):
             reason = f"changes the {class_name.lower()}: {class_name} holds a pointer to const"
         if reason:
