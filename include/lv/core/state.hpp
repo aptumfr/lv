@@ -55,6 +55,15 @@ class State {
 
     struct NoStorage {};
 
+    /// The storage for `initial`: the value itself, built from it directly (a
+    /// stored type need not be default-constructible), or nothing
+    static constexpr auto storage_for(const T& initial) noexcept {
+        if constexpr (in_subject)
+            return NoStorage{};
+        else
+            return initial;
+    }
+
 public:
     /// What get() returns: the value, read from the subject, for the types the
     /// subject holds; a reference to the stored value for the others
@@ -84,8 +93,8 @@ private:
             lv_subject_init_float(&m_subject, initial);
 #endif
         } else {
-            // Stored here: the subject points at the value
-            m_value = initial;
+            // Stored here (m_value, built from initial): the subject points at it
+            (void)initial;
             lv_subject_init_pointer(&m_subject, &m_value);
         }
     }
@@ -99,7 +108,7 @@ private:
 
 public:
     /// Construct with initial value
-    explicit State(T initial = T{}) noexcept {
+    explicit State(T initial = T{}) noexcept : m_value(storage_for(initial)) {
         init_subject(initial);
     }
 
@@ -141,23 +150,20 @@ public:
         return get();
     }
 
-    /// Set new value (notifies observers if changed). For the types the subject
-    /// holds, LVGL stores it, applying its bounds (set_min_value(),
-    /// set_max_value()): get() then returns what it kept.
+    /// Set new value. For the types the subject holds, the value goes straight
+    /// to LVGL, which applies its bounds (set_min_value(), set_max_value()),
+    /// notifies the observers if what it kept changed, and records the value it
+    /// replaced as previous(); get() then returns what it kept.
     void set(T new_value) noexcept {
         if constexpr (is_int) {
-            if (get() != new_value)
-                lv_subject_set_int(&m_subject, static_cast<int32_t>(new_value));
+            lv_subject_set_int(&m_subject, static_cast<int32_t>(new_value));
         } else if constexpr (is_ptr) {
-            if (get() != new_value)
-                lv_subject_set_pointer(&m_subject, const_cast<void*>(static_cast<const void*>(new_value)));
+            lv_subject_set_pointer(&m_subject, const_cast<void*>(static_cast<const void*>(new_value)));
         } else if constexpr (is_color) {
-            if (!lv_color_eq(get(), new_value))
-                lv_subject_set_color(&m_subject, new_value);
+            lv_subject_set_color(&m_subject, new_value);
 #if LV_USE_FLOAT
         } else if constexpr (is_float) {
-            if (get() != new_value)
-                lv_subject_set_float(&m_subject, new_value);
+            lv_subject_set_float(&m_subject, new_value);
 #endif
         } else {
             m_value = new_value;

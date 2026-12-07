@@ -2369,3 +2369,36 @@ TEST_CASE("State of another trivially copyable type stores it, the subject point
     CHECK(p.get().a == 3);
     CHECK(static_cast<const Pair*>(lv_subject_get_pointer(p.subject()))->b == 4);
 }
+
+TEST_CASE("State::set() lets LVGL apply a bound set after the value") {
+    LvglFixture lv;
+    lv::State<int> s(20);
+    s.set_max_value(10);
+    s.set(20); // the same value as held: LVGL must still clamp it
+    CHECK(s.get() == 10);
+    static int notified = 0;
+    notified = 0;
+    s.observe_raw([](lv_observer_t*, lv_subject_t*) { ++notified; });
+    notified = 0; // adding an observer notifies it once
+    s.set(10);    // unchanged: LVGL notifies nobody
+    CHECK(notified == 0);
+    s.set(5);
+    CHECK(notified == 1);
+}
+
+namespace {
+struct NoDefault {
+    int v;
+    explicit NoDefault(int x) : v(x) {}
+    NoDefault() = delete;
+};
+static_assert(std::is_trivially_copyable_v<NoDefault>);
+} // namespace
+
+TEST_CASE("State of a stored type without a default constructor") {
+    LvglFixture lv;
+    lv::State<NoDefault> s(NoDefault{4});
+    CHECK(s.get().v == 4);
+    s.set(NoDefault{6});
+    CHECK(s.get().v == 6);
+}
