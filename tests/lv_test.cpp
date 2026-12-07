@@ -2202,3 +2202,43 @@ TEST_CASE("Object::reset with its own object keeps it, and deletes it once at th
     }
     CHECK(lv::ref(lv.screen()).child_count() == before);         // deleted once
 }
+
+// ============================================================
+// Draw buffers from images, label text lifetime, grid cells
+// ============================================================
+
+#include <lv/core/lvgl_private.hpp> // a queued draw task's descriptor, for the label test
+#include <cstring>
+
+namespace {
+template<typename B> concept has_from_image = requires(B b, const lv_image_dsc_t* i) { b.from_image(i); };
+}
+static_assert(!has_from_image<lv::DrawBuf>, "an owning DrawBuf must not be re-pointed at an image's pixels");
+static_assert(has_from_image<lv::DrawBufView>);
+
+TEST_CASE("DrawBuf::copy_of_image owns a copy of the pixels; DrawBufView::from_image views them") {
+    LvglFixture lv;
+    static uint32_t pixels[4 * 4];
+    for (uint32_t i = 0; i < 16; ++i) pixels[i] = 0xFF000000u | i;
+    lv_image_dsc_t img{};
+    img.header.magic  = LV_IMAGE_HEADER_MAGIC;
+    img.header.cf     = LV_COLOR_FORMAT_ARGB8888;
+    img.header.w      = 4;
+    img.header.h      = 4;
+    img.header.stride = 16;
+    img.data          = reinterpret_cast<const uint8_t*>(pixels);
+    img.data_size     = sizeof(pixels);
+
+    lv::DrawBufView view;
+    REQUIRE(view.from_image(&img) == LV_RESULT_OK);
+    CHECK(view.get()->data == img.data); // the image's own pixels
+
+    {
+        lv::DrawBuf copy = lv::DrawBuf::copy_of_image(&img);
+        REQUIRE(copy.get() != nullptr);
+        CHECK(copy.get()->data != img.data); // its own allocation
+        CHECK(static_cast<uint32_t>(copy.get()->header.w) == 4u);
+        CHECK(std::memcmp(copy.get()->data, pixels, sizeof(pixels)) == 0);
+    } // destroyed: frees what it allocated
+    CHECK(lv::DrawBuf::copy_of_image(nullptr).get() == nullptr);
+}

@@ -231,12 +231,13 @@ public:
         }
     }
 
-    /// Initialize from image descriptor
-    [[nodiscard]] lv_result_t from_image(const lv_image_dsc_t* img) noexcept {
-        if (m_buf && img) {
-            return lv_draw_buf_from_image(m_buf, img);
-        }
-        return LV_RESULT_INVALID;
+    /// A DrawBuf owning a copy of `img`'s pixels (an empty one if it cannot be
+    /// made). For a view onto the image's own pixels, use DrawBufView::from_image().
+    [[nodiscard]] static DrawBuf copy_of_image(const lv_image_dsc_t* img) noexcept {
+        lv_draw_buf_t view{};
+        if (!img || lv_draw_buf_from_image(&view, img) != LV_RESULT_OK)
+            return DrawBuf{};
+        return DrawBuf(wrap, lv_draw_buf_dup(&view));
     }
 };
 
@@ -256,6 +257,12 @@ public:
     [[nodiscard]] lv_result_t init(uint32_t w, uint32_t h, lv_color_format_t cf,
                                    uint32_t stride, void* data, uint32_t data_size) noexcept {
         return lv_draw_buf_init(&m_buf, w, h, cf, stride, data, data_size);
+    }
+
+    /// View `img`'s own pixels (nothing is copied or freed: the image must
+    /// outlive this view's use)
+    [[nodiscard]] lv_result_t from_image(const lv_image_dsc_t* img) noexcept {
+        return img ? lv_draw_buf_from_image(&m_buf, img) : LV_RESULT_INVALID;
     }
 
     [[nodiscard]] lv_draw_buf_t* get() noexcept { return &m_buf; }
